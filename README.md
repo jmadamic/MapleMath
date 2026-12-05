@@ -44,7 +44,7 @@ MapleMath/
   Info.plist                      keys the generated plist can't hold (launch screen, encryption flag)
 MapleMathTests/                   generator, config keys, parser, session, store, players
 docs/site/                        static site: home, privacy policy, support (host for the App Store URLs)
-scripts/make-icon.py              regenerates the app icon (Pillow)
+scripts/assets/icon-source.png    original 1254px artwork for the app icon, home-screen logo and site icon
 PRODUCT.md / DESIGN.md            Impeccable product + design context
 ```
 
@@ -72,7 +72,7 @@ Already in the app:
 - `ITSAppUsesNonExemptEncryption = NO` (the app uses no encryption), so uploads skip the export-compliance question.
 - Launch screen in the paper colour (`LaunchBackground`, light and dark) instead of a white flash.
 - Copyright string, education category, microphone and speech usage strings.
-- App icon: 1024×1024 RGB, no alpha.
+- App icon: maple leaf with + − × ÷, 1024×1024 RGB, no alpha (resized from `scripts/assets/icon-source.png`). The same artwork is the `Logo` image on the home screen and `docs/site/icon.png`.
 - Version numbers come from `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `project.yml`; bump them there.
 
 Privacy policy and support pages are written in `docs/site/` (plain HTML + CSS, light/dark). They must be hosted publicly before submission: the App Store needs a Privacy Policy URL and a Support URL. The repo is private, so GitHub Pages needs either a paid GitHub plan or a separate public repo holding just `docs/site/`.
