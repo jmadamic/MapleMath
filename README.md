@@ -43,6 +43,7 @@ MapleMath/
   Resources/PrivacyInfo.xcprivacy privacy manifest: no tracking, no data collected, UserDefaults (CA92.1)
   Info.plist                      keys the generated plist can't hold (launch screen, encryption flag)
 MapleMathTests/                   generator, config keys, parser, session, store, players
+docs/site/                        static site: home, privacy policy, support (host for the App Store URLs)
 scripts/make-icon.py              regenerates the app icon (Pillow)
 PRODUCT.md / DESIGN.md            Impeccable product + design context
 ```
@@ -74,7 +75,9 @@ Already in the app:
 - App icon: 1024×1024 RGB, no alpha.
 - Version numbers come from `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `project.yml`; bump them there.
 
-Not done yet (App Store side): paid developer account and team, App Store Connect record, screenshots, listing text, privacy policy and support URLs.
+Privacy policy and support pages are written in `docs/site/` (plain HTML + CSS, light/dark). They must be hosted publicly before submission: the App Store needs a Privacy Policy URL and a Support URL. The repo is private, so GitHub Pages needs either a paid GitHub plan or a separate public repo holding just `docs/site/`.
+
+Not done yet (App Store side): paid developer account and team, App Store Connect record, screenshots, listing text, hosting the pages above.
 
 ## Design tooling
 
