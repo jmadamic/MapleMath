@@ -13,6 +13,7 @@ struct HomeView: View {
     @State private var showingSetup = false
     @State private var addingPlayer = false
     @State private var newPlayerName = ""
+    @ScaledMetric(relativeTo: .largeTitle) private var logoSize: CGFloat = 44
 
     var body: some View {
         NavigationStack {
@@ -47,9 +48,12 @@ struct HomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                Image(systemName: "leaf.fill")
-                    .foregroundStyle(Theme.maple)
+            HStack(spacing: 12) {
+                Image("Logo")
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: logoSize, height: logoSize)
+                    .clipShape(RoundedRectangle(cornerRadius: logoSize * 0.225, style: .continuous))
                     .accessibilityHidden(true)
                 Text("Maple Math")
             }
