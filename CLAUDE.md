@@ -8,6 +8,8 @@ SwiftUI (iOS 17+) maths game for iPhone and iPad. Fully local: no backend, no ne
 - **Never break saved data.** New `GameConfig` fields must be decoded with `decodeIfPresent` and a default (see `init(from:)`). `LeaderboardEntry` stores the whole config, so the same rule applies. Don't change `leaderboardKey`'s format without migrating, or every board splits.
 - Colours come only from `Theme` (light/dark/increased-contrast pairs). Keep text pairs ≥4.5:1; DESIGN.md has the measured ratios.
 - Accessibility is a requirement: every new control needs a VoiceOver label, ≥44 pt target, Reduce Motion handling and reflow at `dynamicTypeSize.isAccessibilitySize`. See docs/accessibility-audit.md.
+- Info.plist is generated from `INFOPLIST_KEY_*` settings plus `MapleMath/Info.plist` (xcodegen `info:` in project.yml) for keys the generator can't express. Edit project.yml, not the plist. Version numbers live in `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`.
+- If you add a new required-reason API (file timestamps, disk space, system boot time…) or any data collection, update `MapleMath/Resources/PrivacyInfo.xcprivacy`.
 - Write commit messages to a file and use `git commit -F` (heredocs break the permission stream here).
 
 ## How it works

@@ -40,6 +40,8 @@ MapleMath/
   Stores/AppSettings.swift        preferences + players (UserDefaults)
   Stores/LeaderboardStore.swift   JSON-file leaderboards
   Views/                          Home, Setup, Game, Keypad, Results, Leaderboards, Theme
+  Resources/PrivacyInfo.xcprivacy privacy manifest: no tracking, no data collected, UserDefaults (CA92.1)
+  Info.plist                      keys the generated plist can't hold (launch screen, encryption flag)
 MapleMathTests/                   generator, config keys, parser, session, store, players
 scripts/make-icon.py              regenerates the app icon (Pillow)
 PRODUCT.md / DESIGN.md            Impeccable product + design context
@@ -60,6 +62,19 @@ xcodebuild -scheme MapleMath -destination 'platform=iOS Simulator,name=iPhone 16
 ```
 
 Signing uses the free personal team `JBZQM9YC55` (bundle id `com.maplemath.app`), so device installs expire after 7 days. After `xcodegen generate`, re-select the team once in Xcode's Signing & Capabilities if a CLI device build reports "No Account for Team".
+
+## Release readiness
+
+Already in the app:
+
+- Privacy manifest (`PrivacyInfo.xcprivacy`) declaring no tracking, no collected data, and the UserDefaults required-reason API (CA92.1).
+- `ITSAppUsesNonExemptEncryption = NO` (the app uses no encryption), so uploads skip the export-compliance question.
+- Launch screen in the paper colour (`LaunchBackground`, light and dark) instead of a white flash.
+- Copyright string, education category, microphone and speech usage strings.
+- App icon: 1024×1024 RGB, no alpha.
+- Version numbers come from `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `project.yml`; bump them there.
+
+Not done yet (App Store side): paid developer account and team, App Store Connect record, screenshots, listing text, privacy policy and support URLs.
 
 ## Design tooling
 
