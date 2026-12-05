@@ -75,9 +75,13 @@ Already in the app:
 - App icon: maple leaf with + − × ÷, 1024×1024 RGB, no alpha (resized from `scripts/assets/icon-source.png`). The same artwork is the `Logo` image on the home screen and `docs/site/icon.png`.
 - Version numbers come from `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in `project.yml`; bump them there.
 
-Privacy policy and support pages are written in `docs/site/` (plain HTML + CSS, light/dark). They must be hosted publicly before submission: the App Store needs a Privacy Policy URL and a Support URL. The repo is private, so GitHub Pages needs either a paid GitHub plan or a separate public repo holding just `docs/site/`.
+Privacy policy and support pages live in `docs/site/` (plain HTML + CSS, light/dark) and are served by GitHub Pages from `main` › `/docs`. The repo is public for this.
 
-Not done yet (App Store side): paid developer account and team, App Store Connect record, screenshots, listing text, hosting the pages above.
+- Privacy Policy URL: https://jmadamic.github.io/MapleMath/site/privacy.html
+- Support URL: https://jmadamic.github.io/MapleMath/site/support.html
+- Marketing URL (optional): https://jmadamic.github.io/MapleMath/site/
+
+Not done yet (App Store side): paid developer account and team, App Store Connect record, screenshots, listing text.
 
 ## Design tooling
 

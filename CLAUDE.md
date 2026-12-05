@@ -1,6 +1,6 @@
 # Maple Math — notes for Claude
 
-SwiftUI (iOS 17+) maths game for iPhone and iPad. Fully local: no backend, no network. Repo: jmadamic/MapleMath (private).
+SwiftUI (iOS 17+) maths game for iPhone and iPad. Fully local: no backend, no network. Repo: jmadamic/MapleMath (**public**, so GitHub Pages can serve docs/site for the App Store privacy/support URLs; never commit secrets).
 
 ## Conventions
 - **Update README.md and this file in the same change as the code.**
