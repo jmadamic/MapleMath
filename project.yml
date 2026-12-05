@@ -1,0 +1,79 @@
+# project.yml — xcodegen configuration for Maple Math
+# Run `xcodegen generate` from the project root to regenerate MapleMath.xcodeproj.
+# Install xcodegen: brew install xcodegen
+
+name: MapleMath
+
+options:
+  bundleIdPrefix: com.maplemath
+  deploymentTarget:
+    iOS: "17.0"
+  defaultConfig: Debug
+  createIntermediateGroups: true
+
+targets:
+  MapleMath:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: MapleMath
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.maplemath.app
+        PRODUCT_NAME: MapleMath
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.9"
+        # iPhone + iPad
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Maple Math
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Maple Math listens for your spoken answers when Answer by Voice is on."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Maple Math turns your spoken answers into numbers. Recognition stays on this device when it can."
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: "JBZQM9YC55"
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+
+  MapleMathTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: MapleMathTests
+    dependencies:
+      - target: MapleMath
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.maplemath.app.tests
+        SWIFT_VERSION: "5.9"
+        DEVELOPMENT_TEAM: "JBZQM9YC55"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MapleMath.app/MapleMath"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  MapleMath:
+    build:
+      targets:
+        MapleMath: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MapleMathTests
+    archive:
+      config: Release

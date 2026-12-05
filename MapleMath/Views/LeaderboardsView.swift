@@ -1,0 +1,118 @@
+import SwiftUI
+
+/// Every setup that has timed runs, most recently played first.
+struct LeaderboardsView: View {
+    @Environment(LeaderboardStore.self) private var leaderboards
+
+    var body: some View {
+        let boards = leaderboards.boards
+        Group {
+            if boards.isEmpty {
+                ContentUnavailableView(
+                    "No times yet",
+                    systemImage: "stopwatch",
+                    description: Text("Finish a timed challenge and your time shows up here, dated, so you can try to beat it.")
+                )
+            } else {
+                List(boards) { board in
+                    NavigationLink {
+                        LeaderboardDetailView(boardKey: board.key, config: board.config)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(board.config.title)
+                                .font(Theme.rounded(.headline, weight: .bold))
+                                .foregroundStyle(Theme.ink)
+                            Text("\(board.config.rangeDetail) · \(board.config.timedDetail)")
+                                .font(Theme.rounded(.subheadline))
+                                .foregroundStyle(Theme.inkSoft)
+                            if let best = board.best {
+                                Text("Best \(best.totalTime.secondsLabel) by \(best.playerName) · \(board.entries.count) \(board.entries.count == 1 ? "run" : "runs")")
+                                    .font(Theme.rounded(.subheadline, weight: .semibold))
+                                    .foregroundStyle(Theme.syrup)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    .listRowBackground(Theme.card)
+                }
+                .scrollContentBackground(.hidden)
+            }
+        }
+        .background(Theme.paper.ignoresSafeArea())
+        .navigationTitle("Leaderboards")
+    }
+}
+
+struct LeaderboardDetailView: View {
+    let boardKey: String
+    let config: GameConfig
+
+    @Environment(LeaderboardStore.self) private var leaderboards
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmingClear = false
+    @State private var launch: GameLaunch?
+    /// nil = everyone
+    @State private var playerFilter: String?
+
+    var body: some View {
+        let all = leaderboards.board(for: boardKey)
+        let names = Array(Set(all.map(\.playerName))).sorted()
+        let entries = playerFilter.map { name in all.filter { $0.playerName == name } } ?? all
+        List {
+            Section {
+                Button {
+                    settings.config = config
+                    launch = GameLaunch(mode: .timed)
+                } label: {
+                    Label("Play this setup", systemImage: "play.fill")
+                        .font(Theme.rounded(.body, weight: .semibold))
+                }
+            } footer: {
+                Text("\(config.rangeDetail) · \(config.timedDetail)")
+            }
+
+            if names.count > 1 {
+                Section {
+                    Picker("Show times for", selection: $playerFilter) {
+                        Text("Everyone").tag(String?.none)
+                        ForEach(names, id: \.self) { Text($0).tag(String?.some($0)) }
+                    }
+                }
+            }
+
+            Section(playerFilter.map { "\($0)'s runs" } ?? "Runs") {
+                ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                    ScoreRow(rank: index + 1, entry: entry)
+                        .listRowInsets(EdgeInsets())
+                }
+                .onDelete { offsets in
+                    for i in offsets { leaderboards.delete(entries[i]) }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.paper.ignoresSafeArea())
+        .navigationTitle(config.title)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button("Clear this board", systemImage: "trash", role: .destructive) { confirmingClear = true }
+                } label: {
+                    Label("More", systemImage: "ellipsis.circle")
+                }
+            }
+        }
+        .confirmationDialog("Clear all \(all.count) times on this board?", isPresented: $confirmingClear, titleVisibility: .visible) {
+            Button("Clear board", role: .destructive) {
+                leaderboards.clearBoard(boardKey)
+                dismiss()
+            }
+        } message: {
+            Text("This can't be undone.")
+        }
+        .fullScreenCover(item: $launch) { launch in
+            GameView(mode: launch.mode, config: config)
+        }
+    }
+}

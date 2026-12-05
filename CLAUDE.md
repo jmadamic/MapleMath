@@ -1,0 +1,18 @@
+# Maple Math — notes for Claude
+
+SwiftUI (iOS 17+) maths game for iPhone and iPad. Fully local: no backend, no network. Repo: jmadamic/MapleMath (private).
+
+## Conventions
+- **Update README.md and this file in the same change as the code.**
+- The project is generated: edit `project.yml`, then run `xcodegen generate`. The `.xcodeproj` is git-ignored. Regenerating resets Xcode signing; re-select team JBZQM9YC55 in Xcode before CLI device builds.
+- **Never break saved data.** New `GameConfig` fields must be decoded with `decodeIfPresent` and a default (see `init(from:)`). `LeaderboardEntry` stores the whole config, so the same rule applies. Don't change `leaderboardKey`'s format without migrating, or every board splits.
+- Colours come only from `Theme` (light/dark/increased-contrast pairs). Keep text pairs ≥4.5:1; DESIGN.md has the measured ratios.
+- Accessibility is a requirement: every new control needs a VoiceOver label, ≥44 pt target, Reduce Motion handling and reflow at `dynamicTypeSize.isAccessibilitySize`. See docs/accessibility-audit.md.
+- Write commit messages to a file and use `git commit -F` (heredocs break the permission stream here).
+
+## How it works
+- `GameSession` (@Observable, @MainActor) owns a game. Wrong answers keep the question and increment `missCount`; timed total = clock + misses × penalty. With auto-check, a typed answer is checked once its digit count reaches the answer's.
+- `GameView` watches `session.phase` with `withObservationTracking` to sync the voice listener and record a finished timed run (`LeaderboardStore.record` returns its rank).
+- `SpeechAnswerListener` starts a fresh recognition task for each question. A correct number commits at once; a wrong one only after `settleDelay`; operands from the question are ignored.
+- Testing tip: `xcrun simctl launch <udid> com.maplemath.app -voiceEnabled NO` overrides defaults via launch arguments. Typing into the simulator with the iOS-simulator `text` action drives the hardware-keyboard path.
+- After simulator testing, terminate the app and shut the simulator down.

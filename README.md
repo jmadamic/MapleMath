@@ -1,0 +1,66 @@
+# Maple Math
+
+A maths practice game for the whole family, on iPhone and iPad. Practise adding, taking away and times tables, then race the clock on dated, per-setup leaderboards. Everything stays on the device: no accounts, no network, no database.
+
+## Features
+
+- **Practice mode.** Endless random questions with no clock. Shows how many you've done and your streak; "Show me the answer" reveals it and moves on.
+- **Timed challenge.** A fixed number of questions (10, 20, 30 or 50) against the clock. A wrong answer keeps you on the same question and adds a penalty (0, 0.5, 1 or 2 s; default 0.5 s), so you can't skip ahead. Starts with a 3‑2‑1 countdown.
+- **Customisation**
+  - One-tap presets: Adding, Taking away, Times tables, Mix it up, and any single table ("9× table").
+  - Turn each operation on or off, and set number ranges for adding and taking away (0–100).
+  - Allow negative answers in taking away (adds a ± key).
+  - Pick any set of times tables (1–12) and what they're multiplied by (0–20). Questions come both ways round (9 × 7 and 7 × 9).
+  - Check answers automatically as soon as enough digits are typed, or use a Go button.
+- **Leaderboards.** Every distinct setup gets its own board (e.g. "9× table · 20 questions · +0.5s per miss"). Each run is saved with the date and time, player, total time, clock time and misses. You can filter by player, swipe to delete a run, clear a board, or tap "Play this setup".
+- **Players.** Several people can share one device: "Playing as …" on the home screen switches player or adds one. Players are managed in Customise.
+- **Voice answers (optional).** Say the answer ("sixty three"). A correct number counts straight away; a wrong one only after a short pause (0.7, 1 or 1.5 s), so partial results like "sixty…" aren't penalised. Uses on-device recognition when available. Numbers that appear in the question are ignored, so reading the question aloud doesn't count as a miss.
+- **iPad.** Works in every orientation; in landscape the question and keypad sit side by side. Hardware keyboard: digits, Delete, Return, `-`, Esc.
+- **Accessibility.** VoiceOver labels and announcements, Dynamic Type (layouts reflow at accessibility sizes), Reduce Motion, Increase Contrast, AA contrast in light and dark. See [docs/accessibility-audit.md](docs/accessibility-audit.md).
+
+## Storage
+
+| What | Where |
+|---|---|
+| Current setup, players, preferences | `UserDefaults` (`config.v1`, `players`, `playerName`, `autoCheck`, `voiceEnabled`, `voiceSettleDelay`) |
+| Leaderboards | `Application Support/leaderboards.json` (ISO-8601 dates; up to 100 runs per board) |
+
+`GameConfig` decodes field by field with defaults, so older saves keep loading as fields are added.
+
+## Project layout
+
+```
+MapleMath/
+  App/MapleMathApp.swift          entry point; injects AppSettings + LeaderboardStore
+  Models/GameConfig.swift         operations, ranges, tables, presets, leaderboard key
+  Models/Question.swift           Question + QuestionGenerator (no immediate repeats)
+  Game/GameSession.swift          practice/timed engine: typing, auto-check, misses, clock
+  Speech/SpokenNumberParser.swift "sixty three" / "for" / "negative four" → numbers
+  Speech/SpeechAnswerListener.swift  mic + SFSpeechRecognizer, settle-delay logic
+  Stores/AppSettings.swift        preferences + players (UserDefaults)
+  Stores/LeaderboardStore.swift   JSON-file leaderboards
+  Views/                          Home, Setup, Game, Keypad, Results, Leaderboards, Theme
+MapleMathTests/                   generator, config keys, parser, session, store, players
+scripts/make-icon.py              regenerates the app icon (Pillow)
+PRODUCT.md / DESIGN.md            Impeccable product + design context
+```
+
+## Build & run
+
+```bash
+brew install xcodegen
+xcodegen generate
+open MapleMath.xcodeproj
+```
+
+Command-line tests:
+
+```bash
+xcodebuild -scheme MapleMath -destination 'platform=iOS Simulator,name=iPhone 16' test
+```
+
+Signing uses the free personal team `JBZQM9YC55` (bundle id `com.maplemath.app`), so device installs expire after 7 days. After `xcodegen generate`, re-select the team once in Xcode's Signing & Capabilities if a CLI device build reports "No Account for Team".
+
+## Design tooling
+
+[Impeccable](https://github.com/pbakaus/impeccable) is installed per project in `.claude/skills/impeccable` and `.claude/agents`. Its hooks live in `.claude/settings.local.json` (git-ignored), and its engine binary (`scripts/bin/`) is re-downloaded on demand. PRODUCT.md and DESIGN.md are the design authority.
