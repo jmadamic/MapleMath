@@ -11,7 +11,7 @@ struct GameView: View {
 
     @State private var session: GameSession?
     @State private var listener = SpeechAnswerListener()
-    @State private var result: (entry: LeaderboardEntry, rank: Int)?
+    @State private var result: (entry: LeaderboardEntry, rank: Int, missed: [MissedQuestion])?
     @State private var shake = 0
     @State private var penaltyFlash = 0
     @State private var confirmingQuit = false
@@ -41,7 +41,7 @@ struct GameView: View {
             Button("Stop and leave", role: .destructive) { dismiss() }
             Button("Keep going", role: .cancel) {}
         } message: {
-            Text("Unfinished timed runs don't go on the leaderboard.")
+            Text("Unfinished runs don't go on the leaderboard.")
         }
     }
 
@@ -52,14 +52,14 @@ struct GameView: View {
             VStack(spacing: 0) {
                 topBar(session)
                 Spacer()
-                CountdownView(number: n)
+                CountdownView(number: n, color: session.mode == .madMinute ? Theme.pine : Theme.syrup)
                 Spacer()
             }
         case .playing:
             playingView(session)
         case .finished:
             if let result {
-                ResultsView(entry: result.entry, rank: result.rank, onPlayAgain: startNewGame, onDone: { dismiss() })
+                ResultsView(entry: result.entry, rank: result.rank, missed: result.missed, onPlayAgain: startNewGame, onDone: { dismiss() })
             }
         }
     }
@@ -101,7 +101,11 @@ struct GameView: View {
         .onChange(of: session.question.id) {
             syncListener()
             // VoiceOver users can't see the sum change; tell them.
-            AccessibilityNotification.Announcement("Correct. Next: \(session.question.spokenText)").post()
+            var lead = session.lastAnswerCorrect ? "Correct. " : ""
+            if session.mode == .madMinute, !session.lastAnswerCorrect, let miss = session.lastMissed {
+                lead = "Not quite, \(miss.question.spokenText) is \(miss.question.answer). "
+            }
+            AccessibilityNotification.Announcement(lead + "Next: \(session.question.spokenText)").post()
         }
         .onAppear {
             AccessibilityNotification.Announcement("Go! \(session.question.spokenText)").post()
@@ -115,7 +119,7 @@ struct GameView: View {
         VStack(spacing: 10) {
             HStack(spacing: 12) {
                 Button {
-                    if session.mode == .timed, session.phase != .finished, session.correctCount > 0 {
+                    if session.mode != .practice, session.phase != .finished, session.correctCount + session.missCount > 0 {
                         confirmingQuit = true
                     } else {
                         dismiss()
@@ -140,21 +144,24 @@ struct GameView: View {
                         .lineLimit(1)
                 }
                 Spacer()
-                if session.mode == .timed {
-                    ClockView(session: session, penaltyFlash: penaltyFlash)
-                } else {
-                    PracticeStats(session: session)
+                switch session.mode {
+                case .timed: ClockView(session: session, penaltyFlash: penaltyFlash)
+                case .practice: PracticeStats(session: session)
+                case .quiz: QuizStats(session: session)
+                case .madMinute: MinuteClock(session: session)
                 }
             }
-            if session.mode == .timed {
+            if session.mode == .timed || session.mode == .quiz {
                 ProgressView(value: session.progress) {
                     EmptyView()
                 } currentValueLabel: {
                     EmptyView()
                 }
-                .tint(Theme.syrup)
+                .tint(session.mode == .quiz ? Theme.quiz : Theme.syrup)
                 .accessibilityLabel("Progress")
-                .accessibilityValue("\(session.correctCount) of \(config.questionCount) answered")
+                .accessibilityValue(session.mode == .quiz
+                    ? "Question \(min(session.answeredCount + 1, config.questionCount)) of \(config.questionCount)"
+                    : "\(session.correctCount) of \(config.questionCount) answered")
             }
         }
         .padding(.horizontal, 20)
@@ -198,17 +205,25 @@ struct GameView: View {
 
     @ViewBuilder
     private func feedbackLine(_ session: GameSession) -> some View {
-        if session.isRevealed {
+        if session.mode == .quiz, session.isRevealed, let wrong = session.lastWrongValue {
+            Text("Not \(wrong). It's \(session.question.answer).")
+                .font(Theme.rounded(.headline, weight: .semibold))
+                .foregroundStyle(Theme.wrong)
+        } else if session.mode == .madMinute, let miss = session.lastMissed {
+            Text("Oops: \(miss.question.text) = \(miss.question.answer)")
+                .font(Theme.rounded(.headline, weight: .semibold))
+                .foregroundStyle(Theme.wrong)
+        } else if session.isRevealed {
             Text("The answer is \(session.question.answer). You'll get it next time!")
                 .font(Theme.rounded(.headline, weight: .semibold))
                 .foregroundStyle(Theme.inkSoft)
-        } else if let wrong = session.lastWrongValue {
+        } else if !session.mode.isOneTry, let wrong = session.lastWrongValue {
             Text(session.mode == .timed && config.penaltySeconds > 0
                  ? "Not \(wrong). Try again (+\(GameConfig.formatPenalty(config.penaltySeconds))s)"
                  : "Not \(wrong). Try again!")
                 .font(Theme.rounded(.headline, weight: .semibold))
                 .foregroundStyle(Theme.wrong)
-        } else if session.mode == .practice, session.streak >= 3 {
+        } else if session.mode != .timed, session.streak >= 3 {
             Text("\(session.streak) in a row!")
                 .font(Theme.rounded(.headline, weight: .bold))
                 .foregroundStyle(Theme.correct)
@@ -218,7 +233,9 @@ struct GameView: View {
     private func controls(_ session: GameSession) -> some View {
         VStack(spacing: 12) {
             if session.isRevealed {
-                Button("Next question") { session.nextAfterReveal() }
+                Button(session.mode == .quiz && session.answeredCount >= config.questionCount ? "See my score" : "Next question") {
+                    session.nextAfterReveal()
+                }
                     .buttonStyle(ChunkyButtonStyle())
                     .keyboardShortcut(.defaultAction)
             } else {
@@ -251,7 +268,14 @@ struct GameView: View {
             withAnimation(.linear(duration: 0.4)) { shake += 1 }
         }
         if session.mode == .timed, config.penaltySeconds > 0 { penaltyFlash += 1 }
-        AccessibilityNotification.Announcement("Not quite. Try again.").post()
+        switch session.mode {
+        case .quiz:
+            AccessibilityNotification.Announcement("Not quite. The answer is \(session.question.answer).").post()
+        case .madMinute:
+            break   // announced with the next question
+        case .practice, .timed:
+            AccessibilityNotification.Announcement("Not quite. Try again.").post()
+        }
     }
 
     private func handleAnswer(_ value: Int) {
@@ -313,8 +337,13 @@ struct GameView: View {
         guard result == nil, let entry = s.makeEntry(playerName: settings.displayName) else { return }
         listener.pause()
         let rank = leaderboards.record(entry)
-        result = (entry, rank)
-        AccessibilityNotification.Announcement("Finished in \(String(format: "%.2f", entry.totalTime)) seconds").post()
+        result = (entry, rank, s.missed)
+        let message = switch entry.runKind {
+        case .timed: "Finished in \(String(format: "%.2f", entry.totalTime)) seconds"
+        case .quiz: "You got \(entry.score ?? 0) out of \(config.questionCount)"
+        case .madMinute: "Time's up! You got \(entry.score ?? 0) right"
+        }
+        AccessibilityNotification.Announcement(message).post()
     }
 }
 
@@ -322,6 +351,7 @@ struct GameView: View {
 
 private struct CountdownView: View {
     let number: Int
+    var color = Theme.syrup
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -331,7 +361,7 @@ private struct CountdownView: View {
                 .foregroundStyle(Theme.inkSoft)
             Text("\(number)")
                 .font(.system(size: 160, weight: .heavy, design: .rounded))
-                .foregroundStyle(Theme.syrup)
+                .foregroundStyle(color)
                 .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
                 .animation(.snappy, value: number)
         }
@@ -371,6 +401,63 @@ private struct ClockView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Time")
         .accessibilityValue(String(format: "%.1f seconds", session.totalTime()))
+    }
+}
+
+/// Mad minute: seconds left, counting down, plus how many are right so far.
+private struct MinuteClock: View {
+    let session: GameSession
+
+    var body: some View {
+        HStack(spacing: 14) {
+            VStack(spacing: 0) {
+                Text("\(session.correctCount)")
+                    .font(Theme.rounded(.title2, weight: .heavy))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.ink)
+                    .contentTransition(.numericText())
+                Text("right")
+                    .font(Theme.rounded(.caption, weight: .semibold))
+                    .foregroundStyle(Theme.inkSoft)
+            }
+            TimelineView(.periodic(from: .now, by: 0.1)) { context in
+                let left = session.remaining(at: context.date)
+                Text("\(Int(left.rounded(.up)))s")
+                    .font(Theme.rounded(.title, weight: .heavy))
+                    .monospacedDigit()
+                    .foregroundStyle(left <= 10 ? Theme.wrong : Theme.pine)
+                    .frame(minWidth: 64, alignment: .trailing)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(session.correctCount) right, \(Int(session.remaining().rounded(.up))) seconds left")
+    }
+}
+
+/// Quiz: which question you're on and how many are right.
+private struct QuizStats: View {
+    let session: GameSession
+
+    var body: some View {
+        HStack(spacing: 14) {
+            stat(value: "\(session.correctCount)", label: "right")
+            stat(value: "\(min(session.answeredCount + (session.isRevealed ? 0 : 1), session.config.questionCount))/\(session.config.questionCount)", label: "question")
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(session.correctCount) right out of \(session.answeredCount) so far")
+    }
+
+    private func stat(value: String, label: String) -> some View {
+        VStack(spacing: 0) {
+            Text(value)
+                .font(Theme.rounded(.title2, weight: .heavy))
+                .monospacedDigit()
+                .foregroundStyle(Theme.ink)
+                .contentTransition(.numericText())
+            Text(label)
+                .font(Theme.rounded(.caption, weight: .semibold))
+                .foregroundStyle(Theme.inkSoft)
+        }
     }
 }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Every setup that has timed runs, most recently played first.
+/// Every setup that has timed, quiz or mad minute runs, most recently played first.
 struct LeaderboardsView: View {
     @Environment(LeaderboardStore.self) private var leaderboards
 
@@ -9,24 +9,24 @@ struct LeaderboardsView: View {
         Group {
             if boards.isEmpty {
                 ContentUnavailableView(
-                    "No times yet",
-                    systemImage: "stopwatch",
-                    description: Text("Finish a timed challenge and your time shows up here, dated, so you can try to beat it.")
+                    "No scores yet",
+                    systemImage: "trophy",
+                    description: Text("Finish a timed challenge, quiz or mad minute and it shows up here, dated, so you can try to beat it.")
                 )
             } else {
                 List(boards) { board in
                     NavigationLink {
-                        LeaderboardDetailView(boardKey: board.key, config: board.config)
+                        LeaderboardDetailView(boardKey: board.key, config: board.config, kind: board.kind)
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(board.config.title)
+                            Text("\(board.kind.name): \(board.config.title)")
                                 .font(Theme.rounded(.headline, weight: .bold))
                                 .foregroundStyle(Theme.ink)
-                            Text("\(board.config.rangeDetail) · \(board.config.timedDetail)")
+                            Text("\(board.config.rangeDetail) · \(board.kind.detail(for: board.config))")
                                 .font(Theme.rounded(.subheadline))
                                 .foregroundStyle(Theme.inkSoft)
                             if let best = board.best {
-                                Text("Best \(best.totalTime.secondsLabel) by \(best.playerName) · \(board.entries.count) \(board.entries.count == 1 ? "run" : "runs")")
+                                Text("Best \(best.scoreLabel) by \(best.playerName) · \(board.entries.count) \(board.entries.count == 1 ? "run" : "runs")")
                                     .font(Theme.rounded(.subheadline, weight: .semibold))
                                     .foregroundStyle(Theme.syrup)
                             }
@@ -46,6 +46,7 @@ struct LeaderboardsView: View {
 struct LeaderboardDetailView: View {
     let boardKey: String
     let config: GameConfig
+    var kind: RunKind = .timed
 
     @Environment(LeaderboardStore.self) private var leaderboards
     @Environment(AppSettings.self) private var settings
@@ -63,18 +64,18 @@ struct LeaderboardDetailView: View {
             Section {
                 Button {
                     settings.config = config
-                    launch = GameLaunch(mode: .timed)
+                    launch = GameLaunch(mode: kind.mode)
                 } label: {
                     Label("Play this setup", systemImage: "play.fill")
                         .font(Theme.rounded(.body, weight: .semibold))
                 }
             } footer: {
-                Text("\(config.rangeDetail) · \(config.timedDetail)")
+                Text("\(config.rangeDetail) · \(kind.detail(for: config))")
             }
 
             if names.count > 1 {
                 Section {
-                    Picker("Show times for", selection: $playerFilter) {
+                    Picker("Show runs for", selection: $playerFilter) {
                         Text("Everyone").tag(String?.none)
                         ForEach(names, id: \.self) { Text($0).tag(String?.some($0)) }
                     }
@@ -93,7 +94,7 @@ struct LeaderboardDetailView: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.paper.ignoresSafeArea())
-        .navigationTitle(config.title)
+        .navigationTitle("\(kind.name): \(config.title)")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -103,7 +104,7 @@ struct LeaderboardDetailView: View {
                 }
             }
         }
-        .confirmationDialog("Clear all \(all.count) times on this board?", isPresented: $confirmingClear, titleVisibility: .visible) {
+        .confirmationDialog("Clear all \(all.count) runs on this board?", isPresented: $confirmingClear, titleVisibility: .visible) {
             Button("Clear board", role: .destructive) {
                 leaderboards.clearBoard(boardKey)
                 dismiss()

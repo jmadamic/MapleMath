@@ -1,14 +1,46 @@
 import Foundation
 import Observation
 
-/// Runs one game: practice (endless, no clock) or timed (fixed count, misses add time).
-/// In both modes a wrong answer keeps you on the same question until you get it.
+/// A question answered wrongly in a one-try mode, kept for the results screen.
+struct MissedQuestion: Identifiable, Hashable {
+    let id = UUID()
+    let question: Question
+    let given: Int
+}
+
+/// Runs one game.
+/// - practice: endless, no clock; a wrong answer keeps you on the question.
+/// - timed: fixed count against the clock; a wrong answer keeps you on the question and adds time.
+/// - quiz: fixed count, no clock, one try each; a wrong answer shows the right one.
+/// - madMinute: 60 seconds, one try each; a wrong answer moves straight on.
 @MainActor @Observable
 final class GameSession {
-    enum Mode: String, Identifiable {
-        case practice, timed
+    enum Mode: String, Identifiable, CaseIterable {
+        case practice, timed, quiz, madMinute
         var id: String { rawValue }
-        var title: String { self == .practice ? "Practice" : "Timed challenge" }
+
+        var title: String {
+            switch self {
+            case .practice: "Practice"
+            case .timed: "Timed challenge"
+            case .quiz: "Quiz"
+            case .madMinute: "Mad minute"
+            }
+        }
+
+        /// One answer per question, right or wrong, then move on.
+        var isOneTry: Bool { self == .quiz || self == .madMinute }
+        /// Starts with 3‑2‑1 because a clock is running.
+        var hasCountdown: Bool { self == .timed || self == .madMinute }
+
+        var runKind: RunKind? {
+            switch self {
+            case .practice: nil
+            case .timed: .timed
+            case .quiz: .quiz
+            case .madMinute: .madMinute
+            }
+        }
     }
 
     enum Phase: Equatable {
@@ -36,12 +68,17 @@ final class GameSession {
     private(set) var missesThisQuestion = 0
     /// The wrong value most recently given, shown briefly as feedback.
     private(set) var lastWrongValue: Int?
+    /// Questions finished, right or wrong (quiz and mad minute).
+    private(set) var answeredCount = 0
+    /// One-try modes: every question got wrong, in order.
+    private(set) var missed: [MissedQuestion] = []
 
     // Practice stats
     private(set) var firstTryCount = 0
     private(set) var streak = 0
     private(set) var bestStreak = 0
-    /// Practice only: the answer is showing and the player taps Next.
+    /// Practice (after "Show me") and quiz (after a wrong answer): the answer is
+    /// showing and the player taps Next.
     private(set) var isRevealed = false
 
     // Timed clock
@@ -49,6 +86,7 @@ final class GameSession {
     private(set) var endDate: Date?
 
     private var countdownTask: Task<Void, Never>?
+    private var minuteTask: Task<Void, Never>?
 
     init(mode: Mode, config: GameConfig, autoCheck: Bool) {
         self.mode = mode
@@ -56,12 +94,14 @@ final class GameSession {
         self.autoCheck = autoCheck
         generator = QuestionGenerator(config: config)
         question = generator.next(after: nil)
-        phase = mode == .timed ? .countdown(3) : .playing
+        phase = mode.hasCountdown ? .countdown(3) : .playing
+        // Quizzes aren't timed, but the time taken is kept with the score.
+        if mode == .quiz { startDate = Date() }
     }
 
-    /// Starts the 3‑2‑1 countdown for timed games (no-op for practice).
+    /// Starts the 3‑2‑1 countdown for clocked games (no-op otherwise).
     func begin() {
-        guard mode == .timed, case .countdown = phase else { return }
+        guard mode.hasCountdown, case .countdown = phase else { return }
         countdownTask?.cancel()
         countdownTask = Task { [weak self] in
             for n in stride(from: 3, through: 1, by: -1) {
@@ -72,7 +112,24 @@ final class GameSession {
             guard let self else { return }
             self.phase = .playing
             self.startDate = Date()
+            self.startMinuteIfNeeded()
         }
+    }
+
+    private func startMinuteIfNeeded() {
+        guard mode == .madMinute else { return }
+        minuteTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(GameConfig.madMinuteSeconds))
+            if Task.isCancelled { return }
+            self?.timeUp()
+        }
+    }
+
+    /// Mad minute: the 60 seconds are over.
+    func timeUp() {
+        guard mode == .madMinute, phase == .playing, let startDate else { return }
+        endDate = startDate.addingTimeInterval(GameConfig.madMinuteSeconds)
+        finish()
     }
 
     #if DEBUG
@@ -86,6 +143,8 @@ final class GameSession {
     func stop() {
         countdownTask?.cancel()
         countdownTask = nil
+        minuteTask?.cancel()
+        minuteTask = nil
     }
 
     // MARK: Clock
@@ -100,8 +159,18 @@ final class GameSession {
 
     func totalTime(at now: Date = Date()) -> Double { rawElapsed(at: now) + penaltyTotal }
 
+    /// Mad minute: seconds left on the clock.
+    func remaining(at now: Date = Date()) -> Double {
+        max(0, GameConfig.madMinuteSeconds - rawElapsed(at: now))
+    }
+
     var progress: Double {
-        mode == .timed ? Double(correctCount) / Double(max(config.questionCount, 1)) : 0
+        let total = Double(max(config.questionCount, 1))
+        switch mode {
+        case .timed: return Double(correctCount) / total
+        case .quiz: return Double(answeredCount) / total
+        case .practice, .madMinute: return 0
+        }
     }
 
     var acceptsInput: Bool { phase == .playing && !isRevealed }
@@ -150,7 +219,7 @@ final class GameSession {
             handleCorrect()
             return .correct
         }
-        handleWrong(value)
+        if mode.isOneTry { handleOneTryWrong(value) } else { handleWrong(value) }
         return .wrong
     }
 
@@ -161,33 +230,76 @@ final class GameSession {
         isRevealed = true
         typed = String(question.answer)
         streak = 0
+        lastAnswerCorrect = false
     }
 
     func nextAfterReveal() {
-        guard isRevealed else { return }
+        guard isRevealed, phase == .playing else { return }
         isRevealed = false
-        advance()
+        if mode == .quiz, answeredCount >= config.questionCount {
+            finish()
+        } else {
+            advance()
+        }
     }
 
     // MARK: Internals
 
     private func handleCorrect() {
+        lastAnswerCorrect = true
         correctCount += 1
+        if mode.isOneTry { answeredCount += 1 }
         if missesThisQuestion == 0 {
             firstTryCount += 1
             streak += 1
             bestStreak = max(bestStreak, streak)
         }
-        if mode == .timed, correctCount >= config.questionCount {
-            endDate = Date()
-            typed = ""
-            phase = .finished
+        let done = switch mode {
+        case .timed: correctCount >= config.questionCount
+        case .quiz: answeredCount >= config.questionCount
+        case .practice, .madMinute: false
+        }
+        if done {
+            finish()
             return
         }
         advance()
+        lastMissed = nil
+    }
+
+    /// Whether the most recent answer was right (for "Correct. Next: …" announcements).
+    private(set) var lastAnswerCorrect = false
+
+    /// Mad minute: the last question got wrong, shown with its answer until the next one is answered.
+    private(set) var lastMissed: MissedQuestion?
+
+    /// Quiz shows the right answer and waits for Next; mad minute moves straight on.
+    private func handleOneTryWrong(_ value: Int) {
+        lastAnswerCorrect = false
+        missCount += 1
+        answeredCount += 1
+        streak = 0
+        let miss = MissedQuestion(question: question, given: value)
+        missed.append(miss)
+        if mode == .quiz {
+            lastWrongValue = value
+            isRevealed = true
+            typed = ""
+        } else {
+            advance()
+            lastMissed = miss
+        }
+    }
+
+    private func finish() {
+        if endDate == nil { endDate = Date() }
+        typed = ""
+        stop()
+        phase = .finished
     }
 
     private func handleWrong(_ value: Int) {
+        lastAnswerCorrect = false
         missCount += 1
         missesThisQuestion += 1
         lastWrongValue = value
@@ -205,16 +317,46 @@ final class GameSession {
     // MARK: Results
 
     func makeEntry(playerName: String, date: Date = Date()) -> LeaderboardEntry? {
-        guard mode == .timed, phase == .finished else { return nil }
+        guard phase == .finished, let kind = mode.runKind else { return nil }
+        let timed = kind == .timed
         return LeaderboardEntry(
             date: date,
             playerName: playerName,
-            totalTime: totalTime(),
+            totalTime: timed ? totalTime() : rawElapsed(),
             rawTime: rawElapsed(),
             misses: missCount,
-            penaltySeconds: config.penaltySeconds,
-            config: config
+            penaltySeconds: timed ? config.penaltySeconds : 0,
+            config: config,
+            kind: kind,
+            score: timed ? nil : correctCount
         )
+    }
+}
+
+extension RunKind {
+    var mode: GameSession.Mode {
+        switch self {
+        case .timed: .timed
+        case .quiz: .quiz
+        case .madMinute: .madMinute
+        }
+    }
+
+    /// "20 questions · +2s per miss", "20 questions · one try each", "60 seconds · one try each"
+    func detail(for config: GameConfig) -> String {
+        switch self {
+        case .timed: config.timedDetail
+        case .quiz: config.quizDetail
+        case .madMinute: config.madMinuteDetail
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .timed: "Timed"
+        case .quiz: "Quiz"
+        case .madMinute: "Mad minute"
+        }
     }
 }
 

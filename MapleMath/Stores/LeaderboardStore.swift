@@ -1,7 +1,17 @@
 import Foundation
 import Observation
 
-/// One finished timed run.
+/// Which kind of game a leaderboard run came from.
+enum RunKind: String, Codable, Hashable {
+    /// Fixed number of questions, fastest total time wins.
+    case timed
+    /// Fixed number of questions, one try each, no clock; most right wins.
+    case quiz
+    /// 60 seconds, one try each; most right wins.
+    case madMinute
+}
+
+/// One finished timed run, quiz or mad minute.
 struct LeaderboardEntry: Codable, Identifiable, Hashable {
     var id = UUID()
     var date: Date
@@ -13,8 +23,30 @@ struct LeaderboardEntry: Codable, Identifiable, Hashable {
     var misses: Int
     var penaltySeconds: Double
     var config: GameConfig
+    /// nil means timed: every run saved before quizzes existed decodes as timed.
+    var kind: RunKind? = nil
+    /// Quiz and mad minute: questions answered right. nil for timed runs.
+    var score: Int? = nil
 
-    var boardKey: String { config.leaderboardKey }
+    var runKind: RunKind { kind ?? .timed }
+    var isScored: Bool { runKind != .timed }
+
+    var boardKey: String {
+        switch runKind {
+        case .timed: config.leaderboardKey
+        case .quiz: config.quizKey
+        case .madMinute: config.madMinuteKey
+        }
+    }
+
+    /// Quiz "17/20", mad minute "23 right"; timed runs show their time instead.
+    var scoreLabel: String {
+        switch runKind {
+        case .quiz: "\(score ?? 0)/\(config.questionCount)"
+        case .madMinute: "\(score ?? 0) right"
+        case .timed: totalTime.secondsLabel
+        }
+    }
 }
 
 /// A leaderboard is every run that shares a `GameConfig.leaderboardKey`.
@@ -25,6 +57,7 @@ struct Leaderboard: Identifiable, Hashable {
 
     var id: String { key }
     var best: LeaderboardEntry? { entries.first }
+    var kind: RunKind { entries.first?.runKind ?? .timed }
     var lastPlayed: Date { entries.map(\.date).max() ?? .distantPast }
 }
 
@@ -32,7 +65,7 @@ struct Leaderboard: Identifiable, Hashable {
 @MainActor @Observable
 final class LeaderboardStore {
     private(set) var entries: [LeaderboardEntry] = []
-    /// Runs kept per board; slower runs beyond this are dropped.
+    /// Runs kept per board; lower-ranked runs beyond this are dropped.
     static let maxPerBoard = 100
 
     private let fileURL: URL
@@ -47,9 +80,18 @@ final class LeaderboardStore {
         return dir.appendingPathComponent("leaderboards.json")
     }
 
+    /// Timed: fastest total first. Quiz and mad minute: most right first, then fewest
+    /// wrong. Remaining ties go to whoever did it first.
     static func ranked(_ entries: [LeaderboardEntry]) -> [LeaderboardEntry] {
         entries.sorted { lhs, rhs in
-            lhs.totalTime != rhs.totalTime ? lhs.totalTime < rhs.totalTime : lhs.date < rhs.date
+            if lhs.isScored {
+                let l = lhs.score ?? 0, r = rhs.score ?? 0
+                if l != r { return l > r }
+                if lhs.misses != rhs.misses { return lhs.misses < rhs.misses }
+            } else if lhs.totalTime != rhs.totalTime {
+                return lhs.totalTime < rhs.totalTime
+            }
+            return lhs.date < rhs.date
         }
     }
 

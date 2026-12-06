@@ -5,14 +5,16 @@ A maths practice game for the whole family, on iPhone and iPad. Practise adding,
 ## Features
 
 - **Practice mode.** Endless random questions with no clock. Shows how many you've done and your streak; "Show me the answer" reveals it and moves on.
-- **Timed challenge.** A fixed number of questions (10, 20, 30 or 50) against the clock. A wrong answer keeps you on the same question and adds a penalty (0, 0.5, 1 or 2 s; default 0.5 s), so you can't skip ahead. Starts with a 3‑2‑1 countdown.
+- **Quiz.** A fixed number of questions (10, 20, 30 or 50), no clock, one try each. A wrong answer shows the right one and you tap Next. You get a score like 17/20 and a list of the questions to practise.
+- **Timed challenge.** A fixed number of questions against the clock. A wrong answer keeps you on the same question and adds a penalty (0, 0.5, 1, 2, 3 or 5 s; default 2 s, big enough that fast guessing never beats working it out). Starts with a 3‑2‑1 countdown.
+- **Mad minute.** 60 seconds, one try each: a wrong answer moves straight on (showing the right answer), so guessing just burns time. Score is how many you got right, ties broken by fewest wrong.
 - **Customisation**
   - One-tap presets: Adding, Taking away, Times tables, Mix it up, and any single table ("9× table").
   - Turn each operation on or off, and set number ranges for adding and taking away (0–100).
   - Allow negative answers in taking away (adds a ± key).
   - Pick any set of times tables (1–12) and what they're multiplied by (0–20). Questions come both ways round (9 × 7 and 7 × 9).
   - Check answers automatically as soon as enough digits are typed, or use a Go button.
-- **Leaderboards.** Every distinct setup gets its own board (e.g. "9× table · 20 questions · +0.5s per miss"). Each run is saved with the date and time, player, total time, clock time and misses. You can filter by player, swipe to delete a run, clear a board, or tap "Play this setup".
+- **Leaderboards.** Every distinct setup gets its own board per mode (e.g. "Timed: 9× table · 20 questions · +2s per miss", "Quiz: 9× table · 20 questions", "Mad minute: 9× table"). Each run is saved with the date and time, player, and its time or score plus misses. You can filter by player, swipe to delete a run, clear a board, or tap "Play this setup".
 - **Players.** Several people can share one device: "Playing as …" on the home screen switches player or adds one. Players are managed in Customise.
 - **Voice answers (optional).** Say the answer ("sixty three"). A correct number counts straight away; a wrong one only after a short pause (0.7, 1 or 1.5 s), so partial results like "sixty…" aren't penalised. Uses on-device recognition when available. Numbers that appear in the question are ignored, so reading the question aloud doesn't count as a miss.
 - **iPad.** Works in every orientation; in landscape the question and keypad sit side by side. Hardware keyboard: digits, Delete, Return, `-`, Esc.
@@ -25,7 +27,9 @@ A maths practice game for the whole family, on iPhone and iPad. Practise adding,
 | Current setup, players, preferences | `UserDefaults` (`config.v1`, `players`, `playerName`, `autoCheck`, `voiceEnabled`, `voiceSettleDelay`) |
 | Leaderboards | `Application Support/leaderboards.json` (ISO-8601 dates; up to 100 runs per board) |
 
-`GameConfig` decodes field by field with defaults, so older saves keep loading as fields are added.
+`GameConfig` decodes field by field with defaults, so older saves keep loading as fields are added. `LeaderboardEntry.kind` (`timed`/`quiz`/`madMinute`) and `score` are optional; runs saved before they existed decode as timed.
+
+The default timed penalty went from 0.5 s to 2 s in Dec 2026. On first launch after the update, a saved setup still on 0.5 s moves to 2 s once (flag `penaltyDefault.v2`); choosing 0.5 s again afterwards sticks. Old +0.5s runs stay on their own boards.
 
 ## Project layout
 
@@ -34,7 +38,7 @@ MapleMath/
   App/MapleMathApp.swift          entry point; injects AppSettings + LeaderboardStore
   Models/GameConfig.swift         operations, ranges, tables, presets, leaderboard key
   Models/Question.swift           Question + QuestionGenerator (no immediate repeats)
-  Game/GameSession.swift          practice/timed engine: typing, auto-check, misses, clock
+  Game/GameSession.swift          practice/timed/quiz/mad-minute engine: typing, auto-check, misses, clocks
   Speech/SpokenNumberParser.swift "sixty three" / "for" / "negative four" → numbers
   Speech/SpeechAnswerListener.swift  mic + SFSpeechRecognizer, settle-delay logic
   Stores/AppSettings.swift        preferences + players (UserDefaults)

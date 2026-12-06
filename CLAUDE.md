@@ -14,8 +14,9 @@ SwiftUI (iOS 17+) maths game for iPhone and iPad. Fully local: no backend, no ne
 - Write commit messages to a file and use `git commit -F` (heredocs break the permission stream here).
 
 ## How it works
-- `GameSession` (@Observable, @MainActor) owns a game. Wrong answers keep the question and increment `missCount`; timed total = clock + misses × penalty. With auto-check, a typed answer is checked once its digit count reaches the answer's.
-- `GameView` watches `session.phase` with `withObservationTracking` to sync the voice listener and record a finished timed run (`LeaderboardStore.record` returns its rank).
+- `GameSession` (@Observable, @MainActor) owns a game in one of four modes. Practice and timed: a wrong answer keeps the question and increments `missCount`; timed total = clock + misses × penalty (default 2 s). Quiz and mad minute (`mode.isOneTry`): each question gets one answer; quiz reveals the answer and waits for Next, mad minute moves straight on (`lastMissed`) and ends via `timeUp()` after 60 s. Wrong one-try questions collect in `missed` for the results screen. With auto-check, a typed answer is checked once its digit count reaches the answer's.
+- Leaderboard boards are keyed per mode: `leaderboardKey` (timed, format frozen), `quizKey`, `madMinuteKey`. `LeaderboardEntry.kind`/`score` are optional so old files still load; scored boards rank by score, then fewest wrong, then date.
+- `GameView` watches `session.phase` with `withObservationTracking` to sync the voice listener and record a finished run (`LeaderboardStore.record` returns its rank).
 - `SpeechAnswerListener` starts a fresh recognition task for each question. A correct number commits at once; a wrong one only after `settleDelay`; operands from the question are ignored.
 - Testing tip: `xcrun simctl launch <udid> com.maplemath.app -voiceEnabled NO` overrides defaults via launch arguments. Typing into the simulator with the iOS-simulator `text` action drives the hardware-keyboard path.
 - After simulator testing, terminate the app and shut the simulator down.

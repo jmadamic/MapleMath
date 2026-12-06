@@ -60,15 +60,15 @@ struct SetupView: View {
                 Picker("Questions", selection: $settings.config.questionCount) {
                     ForEach(GameConfig.questionCountChoices, id: \.self) { Text("\($0)").tag($0) }
                 }
-                Picker("Wrong answer adds", selection: $settings.config.penaltySeconds) {
+                Picker("Timed: wrong answer adds", selection: $settings.config.penaltySeconds) {
                     ForEach(GameConfig.penaltyChoices, id: \.self) { value in
                         Text(value == 0 ? "Nothing" : "\(GameConfig.formatPenalty(value)) s").tag(value)
                     }
                 }
             } header: {
-                Text("Timed challenge")
+                Text("Timed challenge and quiz")
             } footer: {
-                Text("A wrong answer keeps you on the same question and adds time. Each different setup has its own leaderboard.")
+                Text("Timed: a wrong answer keeps you on the question and adds time, so guessing doesn't pay. Quiz: one try at each question. Mad minute is always 60 seconds. Each setup has its own leaderboard.")
             }
 
             Section {
