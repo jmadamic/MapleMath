@@ -26,7 +26,7 @@ Every setup is its own race. Any combination of operations, number ranges, chose
 
 ## Capabilities and Constraints
 - Fully offline. Settings live in UserDefaults; leaderboards are one JSON file in Application Support. No accounts, sync, analytics or network calls.
-- Sideloaded on Jordan's free Apple developer team (JBZQM9YC55), like his other apps: builds expire after 7 days.
+- Signed with Jordan's paid Apple Developer Program team (9J27AKG53J); headed for the App Store.
 - Must never silently lose leaderboard history; saved data must keep decoding as fields are added.
 
 ## Accessibility

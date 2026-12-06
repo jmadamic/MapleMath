@@ -62,7 +62,7 @@ Command-line tests:
 xcodebuild -scheme MapleMath -destination 'platform=iOS Simulator,name=iPhone 16' test
 ```
 
-Signing uses the free personal team `JBZQM9YC55` (bundle id `com.maplemath.app`), so device installs expire after 7 days. After `xcodegen generate`, re-select the team once in Xcode's Signing & Capabilities if a CLI device build reports "No Account for Team".
+Signing uses Jordan's paid Apple Developer Program team `9J27AKG53J` (bundle id `com.maplemath.app`, registered to that team). Development installs last a year rather than 7 days. If a CLI device build ever reports "No Account for Team" after `xcodegen generate`, re-select the team once in Xcode's Signing & Capabilities.
 
 ## Release readiness
 
@@ -81,7 +81,7 @@ Privacy policy and support pages live in `docs/site/` (plain HTML + CSS, light/d
 - Support URL: https://jmadamic.github.io/MapleMath/site/support.html
 - Marketing URL (optional): https://jmadamic.github.io/MapleMath/site/
 
-Not done yet (App Store side): paid developer account and team, App Store Connect record, screenshots, listing text.
+Not done yet (App Store side): App Store Connect record, screenshots, listing text.
 
 ## Design tooling
 
