@@ -16,6 +16,12 @@ enum Theme {
     /// Syrup amber, used for the timed mode and the clock.
     static let syrup = dynamic(light: 0x8A4B08, dark: 0xF2B04C)
     static let onSyrup = dynamic(light: 0xFFFFFF, dark: 0x1B1714)
+    /// Quiz cards: bark ink with paper text (the highest-contrast pair we have).
+    static let quiz = ink
+    static let onQuiz = paper
+    /// Pine green for mad minute. White on it is 7.6:1; dark text on the dark value is 9:1.
+    static let pine = dynamic(light: 0x1F5F4A, dark: 0x6FCFAE)
+    static let onPine = dynamic(light: 0xFFFFFF, dark: 0x1B1714)
     static let correct = dynamic(light: 0x1E7A46, dark: 0x5FD38D)
     static let wrong = dynamic(light: 0xB3261E, dark: 0xFF7A66)
     static let key = dynamic(light: 0xFFFFFF, dark: 0x2F2822)

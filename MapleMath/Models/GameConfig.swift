@@ -71,11 +71,13 @@ struct GameConfig: Codable, Hashable {
     /// What each table is multiplied by.
     var multiplierRange = NumberRange(lower: 0, upper: 12)
     var questionCount = 20
-    /// Seconds added to a timed run for each wrong answer.
-    var penaltySeconds = 0.5
+    /// Seconds added to a timed run for each wrong answer. Big enough by default
+    /// that guessing quickly never beats working it out.
+    var penaltySeconds = GameConfig.defaultPenalty
 
+    static let defaultPenalty = 2.0
     static let questionCountChoices = [10, 20, 30, 50]
-    static let penaltyChoices = [0.0, 0.5, 1.0, 2.0]
+    static let penaltyChoices = [0.0, 0.5, 1.0, 2.0, 3.0, 5.0]
     static let tableChoices = Array(1...12)
 
     init() {}
@@ -123,6 +125,11 @@ struct GameConfig: Codable, Hashable {
         return "\(questionCount) questions · \(penalty)"
     }
 
+    var quizDetail: String { "\(questionCount) questions · one try each" }
+
+    static let madMinuteSeconds = 60.0
+    var madMinuteDetail: String { "60 seconds · one try each" }
+
     var tablesLabel: String {
         let sorted = tables.sorted()
         if sorted == Self.tableChoices { return "1–12" }
@@ -145,6 +152,20 @@ struct GameConfig: Codable, Hashable {
     /// Stable identity for leaderboards. Only fields that affect a run are included,
     /// so changing the subtraction range doesn't split a multiplication-only board.
     var leaderboardKey: String {
+        (questionParts + ["q\(questionCount)", "p\(Self.formatPenalty(penaltySeconds))"]).joined(separator: "|")
+    }
+
+    /// Board identity for quiz (score) runs. No penalty: quizzes aren't timed.
+    var quizKey: String {
+        (["quiz"] + questionParts + ["q\(questionCount)"]).joined(separator: "|")
+    }
+
+    /// Board identity for mad minute runs: only the questions matter.
+    var madMinuteKey: String {
+        (["mad"] + questionParts).joined(separator: "|")
+    }
+
+    private var questionParts: [String] {
         var parts: [String] = []
         for op in sortedOperations {
             switch op {
@@ -154,9 +175,7 @@ struct GameConfig: Codable, Hashable {
                 parts.append("mul:t\(tables.sorted().map(String.init).joined(separator: ",")):\(multiplierRange.label)")
             }
         }
-        parts.append("q\(questionCount)")
-        parts.append("p\(Self.formatPenalty(penaltySeconds))")
-        return parts.joined(separator: "|")
+        return parts
     }
 
     // MARK: Codable (tolerant of missing fields so older saves still load)

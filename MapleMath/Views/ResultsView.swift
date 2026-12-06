@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// End of a timed run: your time, where it ranks, and this board's top 10.
+/// End of a run: your time or score, where it ranks, what to practise, and this board's top 10.
 struct ResultsView: View {
     let entry: LeaderboardEntry
     let rank: Int
+    var missed: [MissedQuestion] = []
     let onPlayAgain: () -> Void
     let onDone: () -> Void
 
@@ -19,18 +20,18 @@ struct ResultsView: View {
                         .foregroundStyle(rank == 1 ? Theme.maple : Theme.ink)
                         .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
-                    Text(entry.totalTime.secondsLabel)
+                    Text(entry.scoreLabel)
                         .font(.system(size: 88, weight: .heavy, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(Theme.syrup)
+                        .foregroundStyle(accent)
                         .minimumScaleFactor(0.5)
                         .lineLimit(1)
-                        .accessibilityLabel(String(format: "%.2f seconds", entry.totalTime))
+                        .accessibilityLabel(bigLabel)
                     Text(breakdown)
                         .font(Theme.rounded(.body, weight: .medium))
                         .foregroundStyle(Theme.inkSoft)
                         .multilineTextAlignment(.center)
-                    Text("\(entry.config.title) · \(entry.config.timedDetail)")
+                    Text("\(entry.config.title) · \(detail)")
                         .font(Theme.rounded(.subheadline))
                         .foregroundStyle(Theme.inkSoft)
                         .multilineTextAlignment(.center)
@@ -42,8 +43,12 @@ struct ResultsView: View {
                     VStack(spacing: 12) { buttons }
                 }
 
+                if !missed.isEmpty {
+                    practiseCard
+                }
+
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Top times for this setup")
+                    Text(entry.isScored ? "Top scores for this setup" : "Top times for this setup")
                         .font(Theme.rounded(.headline, weight: .bold))
                         .foregroundStyle(Theme.ink)
                         .padding(16)
@@ -68,19 +73,89 @@ struct ResultsView: View {
     @ViewBuilder
     private var buttons: some View {
         Button("Play again", action: onPlayAgain)
-            .buttonStyle(ChunkyButtonStyle(fill: Theme.syrup, foreground: Theme.onSyrup))
+            .buttonStyle(ChunkyButtonStyle(fill: accent, foreground: onAccent))
         Button("Done", action: onDone)
             .buttonStyle(ChunkyButtonStyle(fill: Theme.card, foreground: Theme.ink))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.cardBorder))
     }
 
+    /// "Questions to practise": every one-try question that was answered wrongly.
+    private var practiseCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("To practise")
+                .font(Theme.rounded(.headline, weight: .bold))
+                .foregroundStyle(Theme.ink)
+                .padding(16)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(missed) { miss in
+                Divider().overlay(Theme.cardBorder)
+                HStack {
+                    Text("\(miss.question.text) = \(miss.question.answer)")
+                        .font(Theme.rounded(.title3, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.ink)
+                    Spacer()
+                    Text("you said \(miss.given)")
+                        .font(Theme.rounded(.subheadline))
+                        .foregroundStyle(Theme.inkSoft)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(miss.question.spokenText) is \(miss.question.answer). You said \(miss.given)")
+            }
+        }
+        .card()
+    }
+
+    private var accent: Color {
+        switch entry.runKind {
+        case .timed: Theme.syrup
+        case .quiz: Theme.quiz
+        case .madMinute: Theme.pine
+        }
+    }
+
+    private var onAccent: Color {
+        switch entry.runKind {
+        case .timed: Theme.onSyrup
+        case .quiz: Theme.onQuiz
+        case .madMinute: Theme.onPine
+        }
+    }
+
+    private var detail: String { entry.runKind.detail(for: entry.config) }
+
+    private var bigLabel: String {
+        switch entry.runKind {
+        case .timed: String(format: "%.2f seconds", entry.totalTime)
+        case .quiz: "\(entry.score ?? 0) out of \(entry.config.questionCount)"
+        case .madMinute: "\(entry.score ?? 0) right"
+        }
+    }
+
     private func headline(boardSize: Int) -> String {
+        if entry.runKind == .quiz, entry.score == entry.config.questionCount { return "Perfect score!" }
         if boardSize == 1 { return "First time on the board!" }
-        if rank == 1 { return "New best time!" }
+        if rank == 1 { return entry.isScored ? "New best score!" : "New best time!" }
         return "#\(rank) of \(boardSize) on this board"
     }
 
     private var breakdown: String {
+        switch entry.runKind {
+        case .quiz:
+            if entry.misses == 0 { return "Every question right first time." }
+            return "\(entry.misses) to practise"
+        case .madMinute:
+            let total = (entry.score ?? 0) + entry.misses
+            if entry.misses == 0 { return "\(total) answered in 60 seconds, none wrong." }
+            return "\(total) answered in 60 seconds, \(entry.misses) wrong"
+        case .timed:
+            return timedBreakdown
+        }
+    }
+
+    private var timedBreakdown: String {
         if entry.misses == 0 { return "\(entry.rawTime.secondsLabel) with no misses. Perfect!" }
         let miss = entry.misses == 1 ? "1 miss" : "\(entry.misses) misses"
         guard entry.penaltySeconds > 0 else { return "\(entry.rawTime.secondsLabel) on the clock, \(miss)" }
@@ -111,11 +186,11 @@ struct ScoreRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(entry.totalTime.secondsLabel)
+                Text(entry.scoreLabel)
                     .font(Theme.rounded(.title3, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(Theme.ink)
-                Text(entry.misses == 0 ? "no misses" : entry.misses == 1 ? "1 miss" : "\(entry.misses) misses")
+                Text(missText)
                     .font(Theme.rounded(.footnote))
                     .foregroundStyle(entry.misses == 0 ? Theme.correct : Theme.inkSoft)
             }
@@ -124,6 +199,21 @@ struct ScoreRow: View {
         .padding(.vertical, 12)
         .background(highlight ? Theme.syrup.opacity(0.12) : .clear)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rank \(rank), \(entry.playerName), \(String(format: "%.2f", entry.totalTime)) seconds, \(entry.misses) misses, \(entry.date.scoreStamp)\(highlight ? ", this run" : "")")
+        .accessibilityLabel("Rank \(rank), \(entry.playerName), \(spokenResult), \(missText), \(entry.date.scoreStamp)\(highlight ? ", this run" : "")")
+    }
+
+    private var missText: String {
+        if entry.isScored {
+            return entry.misses == 0 ? "none wrong" : "\(entry.misses) wrong"
+        }
+        return entry.misses == 0 ? "no misses" : entry.misses == 1 ? "1 miss" : "\(entry.misses) misses"
+    }
+
+    private var spokenResult: String {
+        switch entry.runKind {
+        case .timed: String(format: "%.2f seconds", entry.totalTime)
+        case .quiz: "\(entry.score ?? 0) out of \(entry.config.questionCount)"
+        case .madMinute: "\(entry.score ?? 0) right"
+        }
     }
 }

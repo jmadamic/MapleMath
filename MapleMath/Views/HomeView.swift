@@ -194,16 +194,29 @@ struct HomeView: View {
 
     private var modeButtons: some View {
         let config = settings.config
-        let best = leaderboards.best(for: config.leaderboardKey)
-        // Side by side normally; stacked at accessibility text sizes so nothing gets squeezed.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-        return layout {
-            practiceCard
-            timedCard(best: best)
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // Stacked at accessibility text sizes so nothing gets squeezed.
+                VStack(spacing: 12) {
+                    practiceCard
+                    quizCard
+                    timedCard
+                    madMinuteCard
+                }
+            } else {
+                // Untimed on the top row, against the clock below. Cards in a row share a height.
+                Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+                    GridRow {
+                        practiceCard
+                        quizCard
+                    }
+                    GridRow {
+                        timedCard
+                        madMinuteCard
+                    }
+                }
+            }
         }
-        .fixedSize(horizontal: false, vertical: true)   // equal-height cards
         .disabled(!config.isPlayable)
         .overlay(alignment: .bottom) {
             if !config.isPlayable {
@@ -213,6 +226,10 @@ struct HomeView: View {
                     .offset(y: 28)
             }
         }
+    }
+
+    private func best(_ key: String, empty: String) -> String {
+        leaderboards.best(for: key).map { "Best \($0.scoreLabel) · \($0.playerName)" } ?? empty
     }
 
     private var practiceCard: some View {
@@ -226,15 +243,37 @@ struct HomeView: View {
         ) { launch = GameLaunch(mode: .practice) }
     }
 
-    private func timedCard(best: LeaderboardEntry?) -> some View {
+    private var quizCard: some View {
+        ModeCard(
+            title: "Quiz",
+            icon: "checklist",
+            blurb: "\(settings.config.questionCount) questions, one try each. No clock.",
+            footnote: best(settings.config.quizKey, empty: "No score yet"),
+            fill: Theme.quiz,
+            foreground: Theme.onQuiz
+        ) { launch = GameLaunch(mode: .quiz) }
+    }
+
+    private var timedCard: some View {
         ModeCard(
             title: "Timed",
             icon: "stopwatch",
             blurb: settings.config.timedDetail + ".",
-            footnote: best.map { "Best \($0.totalTime.secondsLabel) · \($0.playerName)" } ?? "No best time yet",
+            footnote: best(settings.config.leaderboardKey, empty: "No best time yet"),
             fill: Theme.syrup,
             foreground: Theme.onSyrup
         ) { launch = GameLaunch(mode: .timed) }
+    }
+
+    private var madMinuteCard: some View {
+        ModeCard(
+            title: "Mad minute",
+            icon: "bolt.fill",
+            blurb: "60 seconds. How many can you get right?",
+            footnote: best(settings.config.madMinuteKey, empty: "No score yet"),
+            fill: Theme.pine,
+            foreground: Theme.onPine
+        ) { launch = GameLaunch(mode: .madMinute) }
     }
 }
 

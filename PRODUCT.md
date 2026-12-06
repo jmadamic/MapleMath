@@ -13,10 +13,10 @@ Native SwiftUI (iOS 17+), iPhone and iPad, project generated with xcodegen. No b
 The whole family, kids and adults, taking turns on a shared iPhone or iPad. Several people play on one device, so every timed result is labelled with who set it. Sessions are short: a few minutes of practice, or a timed run to beat a best time or a sibling's.
 
 ## Product Purpose
-Practise simple arithmetic (adding, taking away, times tables) until it's fast and automatic. Practice mode is endless and clock-free; timed mode turns a fixed set of questions into a race against your own dated history. Success is a player choosing to play again to beat their time, and getting visibly faster at a specific skill (e.g. the 9× table) over days.
+Practise simple arithmetic (adding, taking away, times tables) until it's fast and automatic. Practice mode is endless and clock-free; quiz gives a score out of N with no clock; timed mode turns a fixed set of questions into a race against your own dated history; mad minute counts how many you get right in 60 seconds. Success is a player choosing to play again to beat their time, and getting visibly faster at a specific skill (e.g. the 9× table) over days.
 
 ## Positioning
-Every setup is its own race. Any combination of operations, number ranges, chosen tables, question count and miss penalty gets its own local, dated leaderboard, so "9× table, 20 questions" is a different board from "all tables, 10 questions." A wrong answer never lets you skip ahead: you stay on the question until it's right, and each miss adds time. Answers can be typed, entered from a hardware keyboard, or spoken.
+Every setup is its own race. Any combination of operations, number ranges, chosen tables, question count and miss penalty gets its own local, dated leaderboard, so "9× table, 20 questions" is a different board from "all tables, 10 questions." In timed mode a wrong answer never lets you skip ahead: you stay on the question until it's right, and each miss adds 2 seconds by default, so guessing fast never beats working it out. Quiz and mad minute give one try per question, so a guess just costs you a point. Answers can be typed, entered from a hardware keyboard, or spoken.
 
 ## Operating Context
 - Held in hand or flat on a table; iPhone is portrait only, iPad works in every orientation (landscape puts the question beside the keypad).

@@ -93,7 +93,22 @@ final class GameConfigTests: XCTestCase {
         let c = try JSONDecoder().decode(GameConfig.self, from: json)
         XCTAssertEqual(c.tables, [9])
         XCTAssertEqual(c.questionCount, 20)
-        XCTAssertEqual(c.penaltySeconds, 0.5)
+        XCTAssertEqual(c.penaltySeconds, 2)
+    }
+
+    func testQuizAndMadMinuteKeysIgnoreTimedSettings() {
+        var a = GameConfig()
+        var b = a
+        b.penaltySeconds = 5
+        XCTAssertEqual(a.quizKey, b.quizKey)
+        XCTAssertEqual(a.madMinuteKey, b.madMinuteKey)
+        b.questionCount = 50
+        XCTAssertNotEqual(a.quizKey, b.quizKey)
+        XCTAssertEqual(a.madMinuteKey, b.madMinuteKey)
+        a.operations = [.multiply]
+        XCTAssertNotEqual(a.madMinuteKey, b.madMinuteKey)
+        // Existing timed board keys must not change format.
+        XCTAssertEqual(GameConfig().leaderboardKey, "add:0–10|q20|p2")
     }
 }
 
@@ -168,6 +183,61 @@ final class GameSessionTests: XCTestCase {
         XCTAssertEqual(s.correctCount, 1)
     }
 
+    func testQuizOneTryEachThenScore() {
+        var config = GameConfig()
+        config.questionCount = 3
+        let s = GameSession(mode: .quiz, config: config, autoCheck: true)
+        XCTAssertEqual(s.phase, .playing)            // no countdown
+        s.submit(s.question.answer)                  // 1 right
+        let q = s.question
+        XCTAssertEqual(s.submit(q.answer + 1), .wrong)
+        XCTAssertTrue(s.isRevealed)                  // shows the answer, waits for Next
+        XCTAssertEqual(s.submit(q.answer), .ignored) // no second try
+        s.nextAfterReveal()
+        XCTAssertNotEqual(s.question.id, q.id)
+        s.submit(s.question.answer)                  // 3rd answered
+        XCTAssertEqual(s.phase, .finished)
+        let entry = s.makeEntry(playerName: "A")
+        XCTAssertEqual(entry?.runKind, .quiz)
+        XCTAssertEqual(entry?.score, 2)
+        XCTAssertEqual(entry?.misses, 1)
+        XCTAssertEqual(entry?.scoreLabel, "2/3")
+        XCTAssertEqual(s.missed.map(\.question.id), [q.id])
+    }
+
+    func testQuizEndingOnAWrongAnswerFinishesAfterNext() {
+        var config = GameConfig()
+        config.questionCount = 1
+        let s = GameSession(mode: .quiz, config: config, autoCheck: true)
+        s.submit(s.question.answer + 1)
+        XCTAssertEqual(s.phase, .playing)
+        s.nextAfterReveal()
+        XCTAssertEqual(s.phase, .finished)
+        XCTAssertEqual(s.makeEntry(playerName: "A")?.score, 0)
+    }
+
+    func testMadMinuteMovesOnAfterWrongAndStopsAtTimeUp() {
+        let s = GameSession(mode: .madMinute, config: GameConfig(), autoCheck: true)
+        if case .countdown = s.phase {} else { XCTFail("mad minute should count down") }
+        s.forceStartForTesting()
+        let q = s.question
+        XCTAssertEqual(s.submit(q.answer + 1), .wrong)
+        XCTAssertNotEqual(s.question.id, q.id)       // straight on, no retry
+        XCTAssertEqual(s.lastMissed?.question.id, q.id)
+        s.submit(s.question.answer)
+        s.submit(s.question.answer)
+        XCTAssertNil(s.lastMissed)
+        s.timeUp()
+        XCTAssertEqual(s.phase, .finished)
+        XCTAssertEqual(s.submit(1), .ignored)
+        let entry = s.makeEntry(playerName: "A")
+        XCTAssertEqual(entry?.runKind, .madMinute)
+        XCTAssertEqual(entry?.score, 2)
+        XCTAssertEqual(entry?.misses, 1)
+        XCTAssertEqual(entry?.rawTime, 60)
+        XCTAssertEqual(entry?.boardKey, GameConfig().madMinuteKey)
+    }
+
     func testPracticeRevealResetsStreak() {
         let s = GameSession(mode: .practice, config: GameConfig(), autoCheck: false)
         s.submit(s.question.answer)
@@ -198,6 +268,62 @@ final class LeaderboardStoreTests: XCTestCase {
         let reloaded = LeaderboardStore(fileURL: url)
         XCTAssertEqual(reloaded.board(for: config.leaderboardKey).map(\.totalTime), [15, 20, 25])
         XCTAssertEqual(reloaded.boards.count, 1)
+    }
+
+    func testScoredBoardsRankByScoreThenFewestWrong() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("lb-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let config = GameConfig()
+        func entry(_ score: Int, wrong: Int) -> LeaderboardEntry {
+            LeaderboardEntry(date: Date(), playerName: "A", totalTime: 60, rawTime: 60, misses: wrong, penaltySeconds: 0, config: config, kind: .madMinute, score: score)
+        }
+        let store = LeaderboardStore(fileURL: url)
+        store.record(entry(20, wrong: 3))
+        store.record(entry(25, wrong: 5))
+        XCTAssertEqual(store.record(entry(20, wrong: 0)), 2)
+        let board = store.board(for: config.madMinuteKey)
+        XCTAssertEqual(board.map(\.score), [25, 20, 20])
+        XCTAssertEqual(board.map(\.misses), [5, 0, 3])
+        XCTAssertTrue(store.board(for: config.leaderboardKey).isEmpty)  // separate from timed
+    }
+
+    func testOldEntriesWithoutKindDecodeAsTimed() throws {
+        let json = #"[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":"2026-12-04T10:00:00Z","playerName":"Sam","totalTime":12.5,"rawTime":11.5,"misses":2,"penaltySeconds":0.5,"config":{"operations":["add"],"penaltySeconds":0.5}}]"#
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let entries = try decoder.decode([LeaderboardEntry].self, from: Data(json.utf8))
+        XCTAssertEqual(entries.first?.runKind, .timed)
+        XCTAssertNil(entries.first?.score)
+        XCTAssertEqual(entries.first?.boardKey, "add:0–10|q20|p0.5")
+    }
+}
+
+@MainActor
+final class PenaltyMigrationTests: XCTestCase {
+    private func defaults(savedPenalty: Double?) -> UserDefaults {
+        let d = UserDefaults(suiteName: "penalty-\(UUID().uuidString)")!
+        if let savedPenalty {
+            var c = GameConfig()
+            c.penaltySeconds = savedPenalty
+            d.set(try! JSONEncoder().encode(c), forKey: "config.v1")
+        }
+        return d
+    }
+
+    func testNewInstallDefaultsToTwoSeconds() {
+        XCTAssertEqual(AppSettings(defaults: defaults(savedPenalty: nil)).config.penaltySeconds, 2)
+    }
+
+    func testOldDefaultMovesToTwoSecondsOnce() {
+        let d = defaults(savedPenalty: 0.5)
+        let s = AppSettings(defaults: d)
+        XCTAssertEqual(s.config.penaltySeconds, 2)
+        s.config.penaltySeconds = 0.5             // chosen again on purpose
+        XCTAssertEqual(AppSettings(defaults: d).config.penaltySeconds, 0.5)
+    }
+
+    func testOtherSavedPenaltiesAreKept() {
+        XCTAssertEqual(AppSettings(defaults: defaults(savedPenalty: 1)).config.penaltySeconds, 1)
     }
 }
 

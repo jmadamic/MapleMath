@@ -24,6 +24,8 @@ final class AppSettings {
         static let autoCheck = "autoCheck"
         static let voiceEnabled = "voiceEnabled"
         static let voiceSettleDelay = "voiceSettleDelay"
+        /// Set once the saved penalty has been moved off the old 0.5 s default.
+        static let penaltyDefaultV2 = "penaltyDefault.v2"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -35,7 +37,12 @@ final class AppSettings {
             if !GameConfig.questionCountChoices.contains(c.questionCount) {
                 c.questionCount = GameConfig.questionCountChoices.min { abs($0 - c.questionCount) < abs($1 - c.questionCount) }!
             }
-            if !GameConfig.penaltyChoices.contains(c.penaltySeconds) { c.penaltySeconds = 0.5 }
+            if !GameConfig.penaltyChoices.contains(c.penaltySeconds) { c.penaltySeconds = GameConfig.defaultPenalty }
+            // 0.5 s used to be the default and made fast guessing pay off. Move anyone
+            // still on it to the new default, once; a later choice of 0.5 s sticks.
+            if !defaults.bool(forKey: Keys.penaltyDefaultV2), c.penaltySeconds == 0.5 {
+                c.penaltySeconds = GameConfig.defaultPenalty
+            }
             config = c
         } else {
             config = GameConfig()
@@ -48,6 +55,10 @@ final class AppSettings {
         autoCheck = defaults.object(forKey: Keys.autoCheck) as? Bool ?? true
         voiceEnabled = defaults.bool(forKey: Keys.voiceEnabled)
         voiceSettleDelay = defaults.object(forKey: Keys.voiceSettleDelay) as? Double ?? 1.0
+        if !defaults.bool(forKey: Keys.penaltyDefaultV2) {
+            save(config, key: Keys.config)
+            defaults.set(true, forKey: Keys.penaltyDefaultV2)
+        }
     }
 
     var displayName: String {
