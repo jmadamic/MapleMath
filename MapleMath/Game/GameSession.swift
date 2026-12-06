@@ -358,6 +358,18 @@ extension RunKind {
         case .madMinute: "Mad minute"
         }
     }
+
+    /// Same symbols as the home screen's mode cards.
+    var icon: String {
+        switch self {
+        case .timed: "stopwatch"
+        case .quiz: "checklist"
+        case .madMinute: "bolt.fill"
+        }
+    }
+
+    /// Order of the sections on the Leaderboards screen.
+    static let displayOrder: [RunKind] = [.timed, .quiz, .madMinute]
 }
 
 extension Double {

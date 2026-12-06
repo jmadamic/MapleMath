@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Every setup that has timed, quiz or mad minute runs, most recently played first.
+/// Every setup that has runs, grouped into Timed, Quiz and Mad minute sections, most recently played first.
 struct LeaderboardsView: View {
     @Environment(LeaderboardStore.self) private var leaderboards
 
@@ -14,32 +14,52 @@ struct LeaderboardsView: View {
                     description: Text("Finish a timed challenge, quiz or mad minute and it shows up here, dated, so you can try to beat it.")
                 )
             } else {
-                List(boards) { board in
-                    NavigationLink {
-                        LeaderboardDetailView(boardKey: board.key, config: board.config, kind: board.kind)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("\(board.kind.name): \(board.config.title)")
-                                .font(Theme.rounded(.headline, weight: .bold))
-                                .foregroundStyle(Theme.ink)
-                            Text("\(board.config.rangeDetail) · \(board.kind.detail(for: board.config))")
-                                .font(Theme.rounded(.subheadline))
-                                .foregroundStyle(Theme.inkSoft)
-                            if let best = board.best {
-                                Text("Best \(best.scoreLabel) by \(best.playerName) · \(board.entries.count) \(board.entries.count == 1 ? "run" : "runs")")
-                                    .font(Theme.rounded(.subheadline, weight: .semibold))
-                                    .foregroundStyle(Theme.syrup)
+                // One section per mode (Timed, Quiz, Mad minute); boards in each, most recent first.
+                List {
+                    ForEach(RunKind.displayOrder, id: \.self) { kind in
+                        let section = boards.filter { $0.kind == kind }
+                        if !section.isEmpty {
+                            Section {
+                                ForEach(section) { board in
+                                    row(board)
+                                }
+                            } header: {
+                                Label(kind.name, systemImage: kind.icon)
+                                    .font(Theme.rounded(.headline, weight: .bold))
+                                    .foregroundStyle(Theme.ink)
+                                    .textCase(nil)
+                                    .accessibilityAddTraits(.isHeader)
                             }
                         }
-                        .padding(.vertical, 4)
                     }
-                    .listRowBackground(Theme.card)
                 }
                 .scrollContentBackground(.hidden)
             }
         }
         .background(Theme.paper.ignoresSafeArea())
         .navigationTitle("Leaderboards")
+    }
+
+    private func row(_ board: Leaderboard) -> some View {
+        NavigationLink {
+            LeaderboardDetailView(boardKey: board.key, config: board.config, kind: board.kind)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(board.config.title)
+                    .font(Theme.rounded(.headline, weight: .bold))
+                    .foregroundStyle(Theme.ink)
+                Text("\(board.config.rangeDetail) · \(board.kind.detail(for: board.config))")
+                    .font(Theme.rounded(.subheadline))
+                    .foregroundStyle(Theme.inkSoft)
+                if let best = board.best {
+                    Text("Best \(best.scoreLabel) by \(best.playerName) · \(board.entries.count) \(board.entries.count == 1 ? "run" : "runs")")
+                        .font(Theme.rounded(.subheadline, weight: .semibold))
+                        .foregroundStyle(Theme.syrup)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+        .listRowBackground(Theme.card)
     }
 }
 
