@@ -48,7 +48,7 @@ targets:
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: "JBZQM9YC55"
+        DEVELOPMENT_TEAM: "9J27AKG53J"
       configs:
         Debug:
           SWIFT_OPTIMIZATION_LEVEL: "-Onone"
@@ -69,7 +69,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.maplemath.app.tests
         SWIFT_VERSION: "5.9"
-        DEVELOPMENT_TEAM: "JBZQM9YC55"
+        DEVELOPMENT_TEAM: "9J27AKG53J"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/MapleMath.app/MapleMath"
         BUNDLE_LOADER: "$(TEST_HOST)"
 

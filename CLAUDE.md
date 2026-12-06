@@ -4,7 +4,7 @@ SwiftUI (iOS 17+) maths game for iPhone and iPad. Fully local: no backend, no ne
 
 ## Conventions
 - **Update README.md and this file in the same change as the code.**
-- The project is generated: edit `project.yml`, then run `xcodegen generate`. The `.xcodeproj` is git-ignored. Regenerating resets Xcode signing; re-select team JBZQM9YC55 in Xcode before CLI device builds.
+- The project is generated: edit `project.yml`, then run `xcodegen generate`. The `.xcodeproj` is git-ignored. Regenerating resets Xcode signing; re-select team 9J27AKG53J in Xcode before CLI device builds.
 - **Never break saved data.** New `GameConfig` fields must be decoded with `decodeIfPresent` and a default (see `init(from:)`). `LeaderboardEntry` stores the whole config, so the same rule applies. Don't change `leaderboardKey`'s format without migrating, or every board splits.
 - App icon, home-screen `Logo` and `docs/site/icon.png` all come from `scripts/assets/icon-source.png`; regenerate all three together if the artwork changes.
 - Colours come only from `Theme` (light/dark/increased-contrast pairs). Keep text pairs ≥4.5:1; DESIGN.md has the measured ratios.
