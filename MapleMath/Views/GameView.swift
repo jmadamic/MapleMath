@@ -15,6 +15,8 @@ struct GameView: View {
     @State private var shake = 0
     @State private var penaltyFlash = 0
     @State private var confirmingQuit = false
+    /// The last spoken answer, flashed with a tick or cross so you can see what was heard.
+    @State private var voiceResult: VoiceResult?
     @FocusState private var keyboardFocused: Bool
 
     var body: some View {
@@ -196,7 +198,16 @@ struct GameView: View {
             }
 
             if settings.voiceEnabled {
-                VoiceStatus(listener: listener)
+                // The result badge sits over the status pill, which keeps its space so nothing jumps.
+                ZStack {
+                    VoiceStatus(listener: listener)
+                        .opacity(voiceResult == nil ? 1 : 0)
+                    if let voiceResult {
+                        VoiceResultBadge(result: voiceResult)
+                            .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
+                    }
+                }
+                .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: voiceResult)
             }
             Spacer(minLength: 0)
         }
@@ -278,12 +289,28 @@ struct GameView: View {
         }
     }
 
+    /// Answers from the voice listener.
     private func handleAnswer(_ value: Int) {
         guard let session else { return }
-        session.submit(value)
+        let outcome = session.submit(value)
+        guard outcome != .ignored else { return }
+        let result = VoiceResult(value: value, correct: outcome == .correct)
+        voiceResult = result
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if voiceResult == result { voiceResult = nil }
+        }
     }
 
     private func handleKey(_ press: KeyPress, _ session: GameSession) -> KeyPress.Result {
+        #if DEBUG
+        // Simulator testing: "v" sends the typed number down the voice path (no mic needed).
+        if press.characters == "v", let value = Int(session.typed) {
+            session.clear()
+            handleAnswer(value)
+            return .handled
+        }
+        #endif
         if let digit = Int(press.characters), (0...9).contains(digit) {
             session.appendDigit(digit)
         } else if press.key == .delete {
@@ -526,6 +553,34 @@ private struct ShakeEffect: GeometryEffect {
     var animatableData: CGFloat
     func effectValue(size: CGSize) -> ProjectionTransform {
         ProjectionTransform(CGAffineTransform(translationX: 10 * sin(animatableData * .pi * 4), y: 0))
+    }
+}
+
+struct VoiceResult: Equatable {
+    let id = UUID()
+    let value: Int
+    let correct: Bool
+}
+
+/// "✓ 63" in green or "✗ 54" in red, shown briefly after a spoken answer.
+private struct VoiceResultBadge: View {
+    let result: VoiceResult
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: result.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+                .accessibilityHidden(true)
+            Text(String(result.value).replacingOccurrences(of: "-", with: "−"))
+                .monospacedDigit()
+        }
+        .font(Theme.rounded(.title2, weight: .heavy))
+        .foregroundStyle(result.correct ? Theme.correct : Theme.wrong)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+        .background(Theme.card, in: Capsule())
+        .overlay(Capsule().strokeBorder(result.correct ? Theme.correct : Theme.wrong, lineWidth: 2))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Heard \(result.value), \(result.correct ? "correct" : "not right")")
     }
 }
 
