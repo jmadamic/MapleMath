@@ -85,7 +85,16 @@ Privacy policy and support pages live in `docs/site/` (plain HTML + CSS, light/d
 - Support URL: https://jmadamic.github.io/MapleMath/site/support.html
 - Marketing URL (optional): https://jmadamic.github.io/MapleMath/site/
 
-Not done yet (App Store side): App Store Connect record, screenshots, listing text.
+The App Store Connect record "Maple Math" exists. Everything to paste into it is in [`docs/app-store/listing.md`](docs/app-store/listing.md): subtitle, description, keywords, age-rating answers, privacy answers and review notes. Screenshots are in `docs/app-store/screenshots/` (iPhone 6.9" and iPad 13"). To retake them, seed the simulator with `scripts/screenshots/seed_demo.py`.
+
+Building for the store:
+
+```bash
+scripts/archive.sh            # tests, Release archive, export an .ipa to build/export (stays on this Mac)
+scripts/archive.sh --upload   # same, but uploads to App Store Connect / TestFlight
+```
+
+The build number defaults to the current date and time (`YYYYMMDDHHMM`); override it with `BUILD_NUMBER=7 scripts/archive.sh`. Export settings are in `scripts/ExportOptions.plist` (team 9J27AKG53J, automatic signing). Uploading uses the Apple ID signed in to Xcode.
 
 ## Design tooling
 
