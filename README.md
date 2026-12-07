@@ -1,6 +1,6 @@
 # Maple Math
 
-A maths practice game for the whole family, on iPhone and iPad. Practise adding, taking away and times tables, then race the clock on dated, per-setup leaderboards. Everything stays on the device: no accounts, no network, no database.
+A maths practice game for the whole family, on iPhone and iPad. Practise adding, taking away and times tables, then race the clock on dated, per-setup leaderboards. Players and scores stay on the device: no accounts, no backend. Free, with a child-directed AdMob banner on the home and results screens (never during a game).
 
 ## Features
 
@@ -44,7 +44,8 @@ MapleMath/
   Stores/AppSettings.swift        preferences + players (UserDefaults)
   Stores/LeaderboardStore.swift   JSON-file leaderboards
   Views/                          Home, Setup, Game, Keypad, Results, Leaderboards, Theme
-  Resources/PrivacyInfo.xcprivacy privacy manifest: no tracking, no data collected, UserDefaults (CA92.1)
+  Ads/Ads.swift                   AdMob start-up (child-directed, rated G) + AdBanner view
+  Resources/PrivacyInfo.xcprivacy privacy manifest: no tracking, no data collected by the app, UserDefaults (CA92.1)
   Info.plist                      keys the generated plist can't hold (launch screen, encryption flag)
 MapleMathTests/                   generator, config keys, parser, session, store, players
 docs/site/                        static site: home, privacy policy, support (host for the App Store URLs)
@@ -72,7 +73,7 @@ Signing uses Jordan's paid Apple Developer Program team `9J27AKG53J` (bundle id 
 
 Already in the app:
 
-- Privacy manifest (`PrivacyInfo.xcprivacy`) declaring no tracking, no collected data, and the UserDefaults required-reason API (CA92.1).
+- Privacy manifest (`PrivacyInfo.xcprivacy`) declaring no tracking, no data collected by the app itself, and the UserDefaults required-reason API (CA92.1). The AdMob SDK brings its own manifest.
 - `ITSAppUsesNonExemptEncryption = NO` (the app uses no encryption), so uploads skip the export-compliance question.
 - Launch screen in the paper colour (`LaunchBackground`, light and dark) instead of a white flash.
 - Copyright string, education category, microphone and speech usage strings.
@@ -95,6 +96,15 @@ scripts/archive.sh --upload   # same, but uploads to App Store Connect / TestFli
 ```
 
 The build number defaults to the current date and time (`YYYYMMDDHHMM`); override it with `BUILD_NUMBER=7 scripts/archive.sh`. Export settings are in `scripts/ExportOptions.plist` (team 9J27AKG53J, automatic signing). Uploading uses the Apple ID signed in to Xcode.
+
+## Ads
+
+The Google Mobile Ads SDK (AdMob, Swift Package `swift-package-manager-google-mobile-ads`) shows a full-width adaptive banner (capped at 60 pt on iPhone, 90 pt on iPad) at the bottom of Home and Results. There are none in GameView. `Ads.start()` runs in the app's `init` and sets `ageRestrictedTreatment = .child` (child-directed under COPPA, under the age of consent under GDPR) and rated G (`maxAdContentRating = .general`) for every request. There is no App Tracking Transparency prompt. The banner has no height until an ad loads and collapses again if loading fails, so the app works offline.
+
+- IDs are build settings in `project.yml`: `ADMOB_APP_ID` (App ID, goes to `GADApplicationIdentifier`) and `ADMOB_BANNER_ID` (banner unit). They are currently **Google's test IDs**, which show a "Test mode" ad. Replace both with the real IDs from the AdMob console (app *Maple Math*, iOS) before a release. `scripts/archive.sh --upload` refuses to run while either one is a test ID.
+- In AdMob, under the app's settings, set it as directed to children (tag for child-directed treatment) and keep the max ad content rating at G, so the console matches the code.
+- `-hideAds YES` as a launch argument hides the banner (screenshots, UI tests).
+- The App Store privacy answers and the privacy policy describe what the SDK collects. See `docs/app-store/listing.md`.
 
 ## Design tooling
 

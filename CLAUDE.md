@@ -1,6 +1,6 @@
 # Maple Math — notes for Claude
 
-SwiftUI (iOS 17+) maths game for iPhone and iPad. Fully local: no backend, no network. Repo: jmadamic/MapleMath (**public**, so GitHub Pages can serve docs/site for the App Store privacy/support URLs; never commit secrets).
+SwiftUI (iOS 17+) maths game for iPhone and iPad. Local-first: no backend or accounts. The only network use is a child-directed AdMob banner on Home and Results. Repo: jmadamic/MapleMath (**public**, so GitHub Pages can serve docs/site for the App Store privacy/support URLs; never commit secrets).
 
 ## Conventions
 - **Update README.md and this file in the same change as the code.**
@@ -10,6 +10,7 @@ SwiftUI (iOS 17+) maths game for iPhone and iPad. Fully local: no backend, no ne
 - Colours come only from `Theme` (light/dark/increased-contrast pairs). Keep text pairs ≥4.5:1; DESIGN.md has the measured ratios.
 - Accessibility is a requirement: every new control needs a VoiceOver label, ≥44 pt target, Reduce Motion handling and reflow at `dynamicTypeSize.isAccessibilitySize`. See docs/accessibility-audit.md.
 - Info.plist is generated from `INFOPLIST_KEY_*` settings plus `MapleMath/Info.plist` (xcodegen `info:` in project.yml) for keys the generator can't express. Edit project.yml, not the plist. Version numbers live in `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`.
+- Ads: `MapleMath/Ads/Ads.swift`. Keep them out of gameplay (no ads in GameView or mid-run), keep the child-directed / under-age-of-consent / rated-G settings, and never add an ATT prompt or personalised ads. If ad placement or SDK data use changes, update listing.md (description, privacy answers, review notes) and docs/site/privacy.html together. `-hideAds YES` hides the banner.
 - If you add a new required-reason API (file timestamps, disk space, system boot time…) or any data collection, update `MapleMath/Resources/PrivacyInfo.xcprivacy`.
 - Write commit messages to a file and use `git commit -F` (heredocs break the permission stream here).
 
@@ -22,6 +23,6 @@ SwiftUI (iOS 17+) maths game for iPhone and iPad. Fully local: no backend, no ne
 - After simulator testing, terminate the app and shut the simulator down.
 
 ## Release
-- `scripts/archive.sh` runs the tests, archives Release and exports to `build/export`. `--upload` sends it to App Store Connect. **Never run `--upload` without the user's go-ahead.** The build number defaults to a timestamp, or `BUILD_NUMBER=N`.
+- `scripts/archive.sh` runs the tests, archives Release and exports to `build/export`. `--upload` sends it to App Store Connect. **Never run `--upload` without the user's go-ahead.** It refuses to upload while `ADMOB_APP_ID` / `ADMOB_BANNER_ID` in project.yml are still Google's test IDs (`ca-app-pub-3940256099942544`). The build number defaults to a timestamp, or `BUILD_NUMBER=N`.
 - Store listing copy and answers: `docs/app-store/listing.md`. Keep it in step with features, as with the site pages.
 - Screenshots: `docs/app-store/screenshots/{iphone-6.9,ipad-13}`. Retake them after visible UI changes, using `scripts/screenshots/seed_demo.py <udid>` for demo data. The listing file has the full recipe.

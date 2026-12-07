@@ -20,6 +20,12 @@ ARCHIVE="build/MapleMath.xcarchive"
 EXPORT_DIR="build/export"
 OPTIONS="build/ExportOptions.plist"
 
+if $UPLOAD && grep -q 'ca-app-pub-3940256099942544' project.yml; then
+  echo "✗ project.yml still has Google's test AdMob IDs (ADMOB_APP_ID / ADMOB_BANNER_ID)." >&2
+  echo "  Put the real IDs from the AdMob console in, then upload." >&2
+  exit 1
+fi
+
 echo "› Generating project"
 xcodegen generate --quiet
 

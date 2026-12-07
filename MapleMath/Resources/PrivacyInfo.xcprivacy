@@ -2,7 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Maple Math collects no data and does no tracking. Everything stays on the device. -->
+	<!-- Maple Math itself collects no data and does no tracking; players and scores stay on the device.
+	     The Google Mobile Ads SDK ships its own privacy manifest declaring what it collects for ads. -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
