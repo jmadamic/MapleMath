@@ -304,10 +304,15 @@ struct GameView: View {
 
     private func handleKey(_ press: KeyPress, _ session: GameSession) -> KeyPress.Result {
         #if DEBUG
-        // Simulator testing: "v" sends the typed number down the voice path (no mic needed).
+        // Simulator testing: "v" sends the typed number down the voice path (no mic needed);
+        // "=" answers the current question correctly (for App Store screenshots).
         if press.characters == "v", let value = Int(session.typed) {
             session.clear()
             handleAnswer(value)
+            return .handled
+        }
+        if press.characters == "=" {
+            session.submit(session.question.answer)
             return .handled
         }
         #endif

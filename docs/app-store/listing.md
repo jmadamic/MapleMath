@@ -1,0 +1,109 @@
+# Maple Math: App Store listing
+
+Copy each field into App Store Connect. Character limits are Apple's, and every field below fits.
+
+## App Information
+
+| Field | Value |
+|---|---|
+| Name (30) | Maple Math |
+| Subtitle (30) | Practise sums. Beat the clock. *(30)* |
+| Primary category | Education |
+| Secondary category | Games › Educational *(optional)* |
+| Content rights | Does not contain, show, or access third-party content |
+| Age rating | Answer None / No to every question → **4+**. Made for Kids: **No** |
+| Privacy Policy URL | https://jmadamic.github.io/MapleMath/site/privacy.html |
+
+Other subtitle options: "Times tables, sums & speed" (26), "Maths practice for families" (27).
+
+## App Privacy
+
+Data collection: **No, we do not collect data from this app.** The label reads "Data Not Collected".
+
+## Version 1.0
+
+**Promotional text (170).** You can change this at any time without a new build.
+
+> Race the clock, take a quiz, or see how many you can get right in a mad minute. Dated leaderboards for every player and every setup.
+
+**Description (4000)**
+
+> Maple Math is a maths practice game for the whole family. Practise adding, taking away and times tables until they're quick and automatic, then try to beat your best.
+>
+> FOUR WAYS TO PLAY
+> • Practice: endless questions, no clock. Keep a streak going, or tap "Show me the answer" when you're stuck.
+> • Quiz: a set of questions, one try each, no clock. See your score out of 20 and a list of the ones to practise.
+> • Timed: answer a set of questions as fast as you can. A wrong answer keeps you on the question and adds 2 seconds, so guessing never pays.
+> • Mad minute: how many can you get right in 60 seconds?
+>
+> PRACTISE EXACTLY WHAT YOU NEED
+> • One tap for adding, taking away, times tables or a mix
+> • Drill a single table, like the 9× table, or any set of tables
+> • Choose the number ranges, allow negative answers, and set how many questions and how big the time penalty is
+>
+> BEAT YOUR BEST
+> • Every setup has its own leaderboard, so a 9× table run is only compared with other 9× table runs
+> • Every run is dated, so you can see yourself getting faster
+> • Several players can share one iPhone or iPad, each with their own name on the board
+>
+> ANSWER YOUR WAY
+> • Big on-screen keypad
+> • Hardware keyboard on iPad
+> • Optional voice answers: just say the number
+>
+> MADE FOR EVERYONE
+> • Works on iPhone and iPad, in any orientation on iPad
+> • VoiceOver, Dynamic Type, Reduce Motion and Increase Contrast support
+> • Light and dark mode
+>
+> NO ADS. NO ACCOUNTS. NO TRACKING.
+> Everything stays on your device. Maple Math collects no data at all.
+
+**Keywords (100).** Commas only, no spaces. Leave out words already in the name ("maple", "math").
+
+```
+times tables,multiplication,addition,subtraction,arithmetic,mental,quiz,mad minute,drill,kids,facts
+```
+*(99 characters)*
+
+| Field | Value |
+|---|---|
+| Support URL | https://jmadamic.github.io/MapleMath/site/support.html |
+| Marketing URL | https://jmadamic.github.io/MapleMath/site/ *(optional)* |
+| Copyright | 2026 Jordan Adamich |
+| Version | 1.0 |
+
+## App Review Information
+
+| Field | Value |
+|---|---|
+| Sign-in required | No (untick) |
+| Contact | your name, phone and email (only App Review sees these) |
+
+**Notes**
+
+> Maple Math is a fully offline maths practice game. There are no accounts, no network access and no data collection; scores are saved on the device only.
+>
+> Voice answers are optional and off by default. Turn them on in Customise › Answer by voice. The app then asks for microphone and speech recognition access, and listens only while a question is on screen. If the device supports on-device recognition, it is used.
+>
+> To try every mode quickly: on the home screen pick "Adding", then tap Practice, Quiz, Timed or Mad minute. Leaderboards are under the trophy at the top right.
+
+## Screenshots
+
+In `docs/app-store/screenshots/`:
+
+| Folder | Device | Size | App Store Connect slot |
+|---|---|---|---|
+| `iphone-6.9/` | iPhone 16 Pro Max | 1320 × 2868 | iPhone 6.9" Display |
+| `ipad-13/` | iPad Pro 13-inch (M4) | 2064 × 2752 | iPad 13" Display |
+
+Upload them in filename order; the first three are what people see in search results. App Store Connect scales these down for the smaller device slots.
+
+1. `01-home`: the four modes, with family bests
+2. `02-timed`: a timed run on the 9× table
+3. `03-mad-minute`: mad minute, 13–14 right with the clock running
+4. `04-quiz-results`: quiz score 18/20 with the "To practise" list
+5. `05-leaderboards`: boards grouped into Timed, Quiz and Mad minute
+6. `06-customise`: operations, tables, penalty and players
+
+To retake them: build the app for the simulator, install it, then run `python3 scripts/screenshots/seed_demo.py <udid>`. That writes demo players (Sam, Ava, Mum, Dad) and 15 runs dated relative to now. Set the status bar with `xcrun simctl status_bar <udid> override --time 9:41 …`, and capture with `xcrun simctl io <udid> screenshot <file>`. In DEBUG builds, typing "=" on a hardware keyboard answers the current question correctly.
