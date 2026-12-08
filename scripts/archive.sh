@@ -40,6 +40,15 @@ xcodebuild archive -scheme MapleMath -configuration Release \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   -quiet
 
+# Never ship Google's sample AdMob IDs (they only serve test ads).
+APP_PLIST="$ARCHIVE/Products/Applications/MapleMath.app/Info.plist"
+for KEY in GADApplicationIdentifier MapleMathBannerAdUnitID; do
+  if /usr/libexec/PlistBuddy -c "Print :$KEY" "$APP_PLIST" | grep -q 'ca-app-pub-3940256099942544'; then
+    echo "✗ The archive's $KEY is a Google test ID. Set the real one in project.yml (ADMOB_* for Release)." >&2
+    exit 1
+  fi
+done
+
 cp scripts/ExportOptions.plist "$OPTIONS"
 if $UPLOAD; then
   plutil -replace destination -string upload "$OPTIONS"

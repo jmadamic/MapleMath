@@ -25,7 +25,8 @@ Every setup is its own race. Any combination of operations, number ranges, chose
 - Players switch from the home screen ("Playing as …").
 
 ## Capabilities and Constraints
-- Fully offline. Settings live in UserDefaults; leaderboards are one JSON file in Application Support. No accounts, sync, analytics or network calls.
+- Local-first. Settings live in UserDefaults; leaderboards are one JSON file in Application Support. No accounts, sync or analytics.
+- Free with ads: one AdMob banner at the bottom of Home and Results, never in a game. Every request is child-directed, under age of consent, rated G; no ATT prompt, so nothing personalised. The app works fully offline (the banner just collapses).
 - Signed with Jordan's paid Apple Developer Program team (9J27AKG53J); headed for the App Store.
 - Must never silently lose leaderboard history; saved data must keep decoding as fields are added.
 

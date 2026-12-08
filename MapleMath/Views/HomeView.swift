@@ -30,6 +30,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(Theme.paper.ignoresSafeArea())
+            .safeAreaInset(edge: .bottom, spacing: 0) { AdBanner() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {

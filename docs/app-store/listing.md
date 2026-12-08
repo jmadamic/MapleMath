@@ -11,14 +11,24 @@ Copy each field into App Store Connect. Character limits are Apple's, and every 
 | Primary category | Education |
 | Secondary category | Games › Educational *(optional)* |
 | Content rights | Does not contain, show, or access third-party content |
-| Age rating | Answer None / No to every question → **4+**. Made for Kids: **No** |
+| Age rating | Answer None / No to every content question → **4+**. If asked about advertising, answer **Yes** (banner ads). Made for Kids: **No** |
 | Privacy Policy URL | https://jmadamic.github.io/MapleMath/site/privacy.html |
 
 Other subtitle options: "Times tables, sums & speed" (26), "Maths practice for families" (27).
 
 ## App Privacy
 
-Data collection: **No, we do not collect data from this app.** The label reads "Data Not Collected".
+The app itself stores everything on the device, but the Google Mobile Ads SDK (AdMob) collects some data to serve and measure ads. Answer **Yes, we collect data from this app**, then tick these, following [Google's App Store data disclosure guidance](https://developers.google.com/admob/ios/privacy/data-disclosure):
+
+| Data type | Collected by AdMob for | Linked to the user? | Used for tracking? |
+|---|---|---|---|
+| Location › Coarse Location (from the IP address) | Third-Party Advertising, Analytics | No | No |
+| Identifiers › Device ID | Third-Party Advertising, Analytics | No | No |
+| Usage Data › Product Interaction | Third-Party Advertising, Analytics | No | No |
+| Usage Data › Advertising Data | Third-Party Advertising, Analytics | No | No |
+| Diagnostics › Crash Data, Performance Data, Other Diagnostic Data | Third-Party Advertising, Analytics | No | No |
+
+"Used for tracking" is **No**: the app never shows the App Tracking Transparency prompt, so the advertising identifier (IDFA) is never available, and every ad request is tagged as child-directed and non-personalised. The label then reads "Data Not Linked to You". Re-check Google's page before submitting in case its list has changed.
 
 ## Version 1.0
 
@@ -56,8 +66,8 @@ Data collection: **No, we do not collect data from this app.** The label reads "
 > • VoiceOver, Dynamic Type, Reduce Motion and Increase Contrast support
 > • Light and dark mode
 >
-> NO ADS. NO ACCOUNTS. NO TRACKING.
-> Everything stays on your device. Maple Math collects no data at all.
+> NO ACCOUNTS. NO TRACKING.
+> Maple Math is free with a small banner ad on the home and results screens, never during a game. Ads are set for a general audience and aren't personalised. Your players and scores stay on your device.
 
 **Keywords (100).** Commas only, no spaces. Leave out words already in the name ("maple", "math").
 
@@ -82,7 +92,7 @@ times tables,multiplication,addition,subtraction,arithmetic,mental,quiz,mad minu
 
 **Notes**
 
-> Maple Math is a fully offline maths practice game. There are no accounts, no network access and no data collection; scores are saved on the device only.
+> Maple Math is a maths practice game. There are no accounts; players and scores are saved on the device only. The only network use is a Google AdMob banner on the home and results screens (never during a game). Every ad request is tagged child-directed and under the age of consent, limited to General-audience content, and the app never asks for tracking permission, so ads are not personalised.
 >
 > Voice answers are optional and off by default. Turn them on in Customise › Answer by voice. The app then asks for microphone and speech recognition access, and listens only while a question is on screen. If the device supports on-device recognition, it is used.
 >
@@ -106,4 +116,4 @@ Upload them in filename order; the first three are what people see in search res
 5. `05-leaderboards`: boards grouped into Timed, Quiz and Mad minute
 6. `06-customise`: operations, tables, penalty and players
 
-To retake them: build the app for the simulator, install it, then run `python3 scripts/screenshots/seed_demo.py <udid>`. That writes demo players (Sam, Ava, Mum, Dad) and 15 runs dated relative to now. Set the status bar with `xcrun simctl status_bar <udid> override --time 9:41 …`, and capture with `xcrun simctl io <udid> screenshot <file>`. In DEBUG builds, typing "=" on a hardware keyboard answers the current question correctly.
+To retake them: build the app for the simulator, install it, then run `python3 scripts/screenshots/seed_demo.py <udid>`. That writes demo players (Sam, Ava, Mum, Dad) and 15 runs dated relative to now. Set the status bar with `xcrun simctl status_bar <udid> override --time 9:41 …`, and capture with `xcrun simctl io <udid> screenshot <file>`. In DEBUG builds, typing "=" on a hardware keyboard answers the current question correctly. Launch with `xcrun simctl launch <udid> com.maplemath.app -hideAds YES` to leave the ad banner out, as in the current set.

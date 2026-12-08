@@ -68,6 +68,7 @@ struct ResultsView: View {
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) { AdBanner() }
     }
 
     @ViewBuilder

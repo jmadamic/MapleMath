@@ -4,6 +4,11 @@
 
 name: MapleMath
 
+packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
+    from: "13.13.0"
+
 options:
   bundleIdPrefix: com.maplemath
   deploymentTarget:
@@ -18,6 +23,8 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: MapleMath
+    dependencies:
+      - package: GoogleMobileAds
     # Keys the generated Info.plist can't express; merged with the INFOPLIST_KEY_* settings below.
     info:
       path: MapleMath/Info.plist
@@ -27,6 +34,11 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # AdMob. IDs come from the ADMOB_* build settings below.
+        GADApplicationIdentifier: $(ADMOB_APP_ID)
+        MapleMathBannerAdUnitID: $(ADMOB_BANNER_ID)
+        SKAdNetworkItems:
+          - SKAdNetworkIdentifier: cstr6suwn9.skadnetwork
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.maplemath.app
@@ -49,10 +61,17 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: "9J27AKG53J"
+        # AdMob app "Maple Math" (iOS) and its "Home banner" unit. These IDs ship
+        # inside the app, so they are not secrets.
+        ADMOB_APP_ID: "ca-app-pub-9315560040166119~7978998027"
+        ADMOB_BANNER_ID: "ca-app-pub-9315560040166119/3089246386"
       configs:
         Debug:
           SWIFT_OPTIMIZATION_LEVEL: "-Onone"
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+          # Google's sample banner unit: Debug builds (simulator, your own phone)
+          # only ever show test ads, so taps never count as invalid traffic.
+          ADMOB_BANNER_ID: "ca-app-pub-3940256099942544/2435281174"
         Release:
           SWIFT_OPTIMIZATION_LEVEL: "-O"
 
