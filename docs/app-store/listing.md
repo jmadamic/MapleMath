@@ -38,7 +38,7 @@ The app itself stores everything on the device, but the Google Mobile Ads SDK (A
 
 **Description (4000)**
 
-> Maple Math is a maths practice game for the whole family. Practise adding, taking away and times tables until they're quick and automatic, then try to beat your best.
+> Maple Math is a math practice game for the whole family. Practise adding, taking away and times tables until they're quick and automatic, then try to beat your best.
 >
 > FOUR WAYS TO PLAY
 > • Practice: endless questions, no clock. Keep a streak going, or tap "Show me the answer" when you're stuck.
@@ -104,10 +104,11 @@ In `docs/app-store/screenshots/`:
 
 | Folder | Device | Size | App Store Connect slot |
 |---|---|---|---|
-| `iphone-6.9/` | iPhone 16 Pro Max | 1320 × 2868 | iPhone 6.9" Display |
+| `iphone-6.3/` | iPhone 16 Pro Max, scaled | 1206 × 2622 | iPhone with Dynamic Island (medium display), **required** |
+| `iphone-6.9/` | iPhone 16 Pro Max | 1320 × 2868 | iPhone with Dynamic Island (large display), optional |
 | `ipad-13/` | iPad Pro 13-inch (M4) | 2064 × 2752 | iPad 13" Display |
 
-Upload them in filename order; the first three are what people see in search results. App Store Connect scales these down for the smaller device slots.
+Upload them in filename order; the first three are what people see in search results. App Store Connect now requires the 6.1"/6.3" iPhone size, not 6.9". The `iphone-6.3/` set is the 6.9" set resized with `sips -z 2622 1206` (the aspect ratios match), so regenerate it whenever the 6.9" shots change. Drop the files in the version's Media Manager ("View All Sizes in Media Manager"); in a narrow browser window the version page hides the "App Previews and Screenshots" tab.
 
 1. `01-home`: the four modes, with family bests
 2. `02-timed`: a timed run on the 9× table

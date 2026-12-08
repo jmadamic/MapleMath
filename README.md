@@ -86,7 +86,7 @@ Privacy policy and support pages live in `docs/site/` (plain HTML + CSS, light/d
 - Support URL: https://jmadamic.github.io/MapleMath/site/support.html
 - Marketing URL (optional): https://jmadamic.github.io/MapleMath/site/
 
-The App Store Connect record "Maple Math" exists. Everything to paste into it is in [`docs/app-store/listing.md`](docs/app-store/listing.md): subtitle, description, keywords, age-rating answers, privacy answers and review notes. Screenshots are in `docs/app-store/screenshots/` (iPhone 6.9" and iPad 13"). To retake them, seed the simulator with `scripts/screenshots/seed_demo.py`.
+The App Store Connect record "Maple Math" exists. Everything to paste into it is in [`docs/app-store/listing.md`](docs/app-store/listing.md): subtitle, description, keywords, age-rating answers, privacy answers and review notes. Screenshots are in `docs/app-store/screenshots/` (iPhone 6.3", which App Store Connect requires, plus 6.9" and iPad 13"). To retake them, seed the simulator with `scripts/screenshots/seed_demo.py`.
 
 Building for the store:
 
