@@ -23,6 +23,6 @@ SwiftUI (iOS 17+) maths game for iPhone and iPad. Local-first: no backend or acc
 - After simulator testing, terminate the app and shut the simulator down.
 
 ## Release
-- `scripts/archive.sh` runs the tests, archives Release and exports to `build/export`. `--upload` sends it to App Store Connect. **Never run `--upload` without the user's go-ahead.** It refuses to upload while `ADMOB_APP_ID` / `ADMOB_BANNER_ID` in project.yml are still Google's test IDs (`ca-app-pub-3940256099942544`). The build number defaults to a timestamp, or `BUILD_NUMBER=N`.
+- `scripts/archive.sh` runs the tests, archives Release and exports to `build/export`. `--upload` sends it to App Store Connect. **Never run `--upload` without the user's go-ahead.** It stops if the archive contains a Google test AdMob ID (`ca-app-pub-3940256099942544`). Release uses the real IDs in project.yml; Debug overrides the banner with Google's sample unit, so keep that override. The build number defaults to a timestamp, or `BUILD_NUMBER=N`.
 - Store listing copy and answers: `docs/app-store/listing.md`. Keep it in step with features, as with the site pages.
 - Screenshots: `docs/app-store/screenshots/{iphone-6.9,ipad-13}`. Retake them after visible UI changes, using `scripts/screenshots/seed_demo.py <udid>` for demo data. The listing file has the full recipe.

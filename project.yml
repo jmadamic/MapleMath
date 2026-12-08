@@ -61,15 +61,17 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: "9J27AKG53J"
-        # Google's public test IDs: they always serve test ads. Replace with the
-        # real AdMob app + banner IDs before uploading (scripts/archive.sh refuses
-        # to upload while these test IDs are set).
-        ADMOB_APP_ID: "ca-app-pub-3940256099942544~1458002511"
-        ADMOB_BANNER_ID: "ca-app-pub-3940256099942544/2435281174"
+        # AdMob app "Maple Math" (iOS) and its "Home banner" unit. These IDs ship
+        # inside the app, so they are not secrets.
+        ADMOB_APP_ID: "ca-app-pub-9315560040166119~7978998027"
+        ADMOB_BANNER_ID: "ca-app-pub-9315560040166119/3089246386"
       configs:
         Debug:
           SWIFT_OPTIMIZATION_LEVEL: "-Onone"
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+          # Google's sample banner unit: Debug builds (simulator, your own phone)
+          # only ever show test ads, so taps never count as invalid traffic.
+          ADMOB_BANNER_ID: "ca-app-pub-3940256099942544/2435281174"
         Release:
           SWIFT_OPTIMIZATION_LEVEL: "-O"
 

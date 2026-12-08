@@ -20,12 +20,6 @@ ARCHIVE="build/MapleMath.xcarchive"
 EXPORT_DIR="build/export"
 OPTIONS="build/ExportOptions.plist"
 
-if $UPLOAD && grep -q 'ca-app-pub-3940256099942544' project.yml; then
-  echo "✗ project.yml still has Google's test AdMob IDs (ADMOB_APP_ID / ADMOB_BANNER_ID)." >&2
-  echo "  Put the real IDs from the AdMob console in, then upload." >&2
-  exit 1
-fi
-
 echo "› Generating project"
 xcodegen generate --quiet
 
@@ -45,6 +39,15 @@ xcodebuild archive -scheme MapleMath -configuration Release \
   -allowProvisioningUpdates \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   -quiet
+
+# Never ship Google's sample AdMob IDs (they only serve test ads).
+APP_PLIST="$ARCHIVE/Products/Applications/MapleMath.app/Info.plist"
+for KEY in GADApplicationIdentifier MapleMathBannerAdUnitID; do
+  if /usr/libexec/PlistBuddy -c "Print :$KEY" "$APP_PLIST" | grep -q 'ca-app-pub-3940256099942544'; then
+    echo "✗ The archive's $KEY is a Google test ID. Set the real one in project.yml (ADMOB_* for Release)." >&2
+    exit 1
+  fi
+done
 
 cp scripts/ExportOptions.plist "$OPTIONS"
 if $UPLOAD; then

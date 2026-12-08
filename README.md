@@ -101,8 +101,9 @@ The build number defaults to the current date and time (`YYYYMMDDHHMM`); overrid
 
 The Google Mobile Ads SDK (AdMob, Swift Package `swift-package-manager-google-mobile-ads`) shows a full-width adaptive banner (capped at 60 pt on iPhone, 90 pt on iPad) at the bottom of Home and Results. There are none in GameView. `Ads.start()` runs in the app's `init` and sets `ageRestrictedTreatment = .child` (child-directed under COPPA, under the age of consent under GDPR) and rated G (`maxAdContentRating = .general`) for every request. There is no App Tracking Transparency prompt. The banner has no height until an ad loads and collapses again if loading fails, so the app works offline.
 
-- IDs are build settings in `project.yml`: `ADMOB_APP_ID` (App ID, goes to `GADApplicationIdentifier`) and `ADMOB_BANNER_ID` (banner unit). They are currently **Google's test IDs**, which show a "Test mode" ad. Replace both with the real IDs from the AdMob console (app *Maple Math*, iOS) before a release. `scripts/archive.sh --upload` refuses to run while either one is a test ID.
-- In AdMob, under the app's settings, set it as directed to children (tag for child-directed treatment) and keep the max ad content rating at G, so the console matches the code.
+- IDs are build settings in `project.yml`: `ADMOB_APP_ID` (goes to `GADApplicationIdentifier`) and `ADMOB_BANNER_ID`. They hold the real AdMob app *Maple Math* (iOS) and its *Home banner* unit. Debug builds override `ADMOB_BANNER_ID` with Google's sample unit, so development builds (simulator or your own phone) only show "Test mode" ads. Never tap real ads on your own devices. `scripts/archive.sh` stops if the archived app still contains a Google test ID.
+- The child treatment and G rating are sent with every request from code; the AdMob console has no per-app switch for them.
+- AdMob shows *Limited ad serving* until the app is live on the App Store and linked under Apps › Maple Math › Add store. AdMob then reviews the app, which usually takes a few days.
 - `-hideAds YES` as a launch argument hides the banner (screenshots, UI tests).
 - The App Store privacy answers and the privacy policy describe what the SDK collects. See `docs/app-store/listing.md`.
 
