@@ -15,6 +15,7 @@ A maths practice game for the whole family, on iPhone and iPad. Practise adding,
   - Pick any set of times tables (1–12) and what they're multiplied by (0–20). Questions come both ways round (9 × 7 and 7 × 9).
   - Check answers automatically as soon as enough digits are typed, or use a Go button.
 - **Leaderboards.** Grouped into Timed, Quiz and Mad minute sections. Every distinct setup gets its own board per mode (e.g. "Timed: 9× table · 20 questions · +2s per miss", "Quiz: 9× table · 20 questions", "Mad minute: 9× table"). Each run is saved with the date and time, player, and its time or score plus misses. You can filter by player, swipe to delete a run, clear a board, or tap "Play this setup".
+- **Achievements.** 72 of them: 18 tracks, each with bronze, silver, gold and platinum (perfect quizzes, times to beat, voice answers, customised games, streaks, mastering all 12 tables and more). Each player has their own, under the medal on the home screen, with progress towards the next tier. New ones show on the results screen, or on Home after practice. Runs already on the leaderboards are credited the first time the update opens.
 - **Players.** Several people can share one device: "Playing as …" on the home screen switches player or adds one. Players are managed in Customise.
 - **Voice answers (optional).** Say the answer ("sixty three"). A correct number counts straight away; a wrong one only after a short pause (0.7, 1 or 1.5 s), so partial results like "sixty…" aren't penalised. Uses on-device recognition when available. Numbers that appear in the question are ignored, so reading the question aloud doesn't count as a miss. Each spoken answer flashes for 1.5 s as a badge, green ✓ if right or red ✗ if wrong, so you can see what was heard.
 - **iPad.** Works in every orientation; in landscape the question and keypad sit side by side. Hardware keyboard: digits, Delete, Return, `-`, Esc.
@@ -26,8 +27,11 @@ A maths practice game for the whole family, on iPhone and iPad. Practise adding,
 |---|---|
 | Current setup, players, preferences | `UserDefaults` (`config.v1`, `players`, `playerName`, `autoCheck`, `voiceEnabled`, `voiceSettleDelay`) |
 | Leaderboards | `Application Support/leaderboards.json` (ISO-8601 dates; up to 100 runs per board) |
+| Achievements | `Application Support/achievements.json` (per player: running totals, and the date each tier was earned) |
 
 `GameConfig` decodes field by field with defaults, so older saves keep loading as fields are added. `LeaderboardEntry.kind` (`timed`/`quiz`/`madMinute`) and `score` are optional; runs saved before they existed decode as timed.
+
+Achievements are permanent: deleting a run, a board or a player doesn't remove them. Awards are saved as `track.tier` strings (e.g. `perfectQuiz.gold`), so the raw values in `Achievement.swift` must not be renamed. Changing a target only affects tiers not yet earned.
 
 The default timed penalty went from 0.5 s to 2 s in Dec 2026. On first launch after the update, a saved setup still on 0.5 s moves to 2 s once (flag `penaltyDefault.v2`); choosing 0.5 s again afterwards sticks. Old +0.5s runs stay on their own boards.
 
@@ -35,19 +39,21 @@ The default timed penalty went from 0.5 s to 2 s in Dec 2026. On first launch af
 
 ```
 MapleMath/
-  App/MapleMathApp.swift          entry point; injects AppSettings + LeaderboardStore
+  App/MapleMathApp.swift          entry point; injects AppSettings, LeaderboardStore, AchievementStore
   Models/GameConfig.swift         operations, ranges, tables, presets, leaderboard key
   Models/Question.swift           Question + QuestionGenerator (no immediate repeats)
+  Models/Achievement.swift        achievement tracks, tiers, targets and rules; per-player totals
   Game/GameSession.swift          practice/timed/quiz/mad-minute engine: typing, auto-check, misses, clocks
   Speech/SpokenNumberParser.swift "sixty three" / "for" / "negative four" → numbers
   Speech/SpeechAnswerListener.swift  mic + SFSpeechRecognizer, settle-delay logic
   Stores/AppSettings.swift        preferences + players (UserDefaults)
   Stores/LeaderboardStore.swift   JSON-file leaderboards
-  Views/                          Home, Setup, Game, Keypad, Results, Leaderboards, Theme
+  Stores/AchievementStore.swift   JSON-file achievements; credits past leaderboard runs once
+  Views/                          Home, Setup, Game, Keypad, Results, Leaderboards, Achievements, Theme
   Ads/Ads.swift                   AdMob start-up (child-directed, rated G) + AdBanner view
   Resources/PrivacyInfo.xcprivacy privacy manifest: no tracking, no data collected by the app, UserDefaults (CA92.1)
   Info.plist                      keys the generated plist can't hold (launch screen, encryption flag)
-MapleMathTests/                   generator, config keys, parser, session, store, players
+MapleMathTests/                   generator, config keys, parser, session, stores, achievements, players
 docs/site/                        static site: home, privacy policy, support (host for the App Store URLs)
 scripts/assets/icon-source.png    original 1254px artwork for the app icon, home-screen logo and site icon
 PRODUCT.md / DESIGN.md            Impeccable product + design context

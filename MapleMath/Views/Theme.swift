@@ -24,6 +24,12 @@ enum Theme {
     static let onPine = dynamic(light: 0xFFFFFF, dark: 0x1B1714)
     static let correct = dynamic(light: 0x1E7A46, dark: 0x5FD38D)
     static let wrong = dynamic(light: 0xB3261E, dark: 0xFF7A66)
+    /// Achievement medals: the same in light and dark, always with `onMedal` on top (≥5:1).
+    static let bronze = dynamic(light: 0xD08B52, dark: 0xD08B52)
+    static let silver = dynamic(light: 0xC3C8D0, dark: 0xC3C8D0)
+    static let gold = dynamic(light: 0xF0BE32, dark: 0xF0BE32)
+    static let platinum = dynamic(light: 0x8FD6DE, dark: 0x8FD6DE)
+    static let onMedal = dynamic(light: 0x2B1D14, dark: 0x2B1D14)
     static let key = dynamic(light: 0xFFFFFF, dark: 0x2F2822)
     static let keyPressed = dynamic(light: 0xF1E6D3, dark: 0x40362D)
 

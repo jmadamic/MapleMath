@@ -5,6 +5,8 @@ struct ResultsView: View {
     let entry: LeaderboardEntry
     let rank: Int
     var missed: [MissedQuestion] = []
+    /// Achievements this run earned for the first time, best tier only.
+    var earned: [Achievement] = []
     let onPlayAgain: () -> Void
     let onDone: () -> Void
 
@@ -43,6 +45,10 @@ struct ResultsView: View {
                     VStack(spacing: 12) { buttons }
                 }
 
+                if !earned.isEmpty {
+                    earnedCard
+                }
+
                 if !missed.isEmpty {
                     practiseCard
                 }
@@ -78,6 +84,23 @@ struct ResultsView: View {
         Button("Done", action: onDone)
             .buttonStyle(ChunkyButtonStyle(fill: Theme.card, foreground: Theme.ink))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.cardBorder))
+    }
+
+    private var earnedCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(earned.count == 1 ? "New achievement" : "\(earned.count) new achievements")
+                .font(Theme.rounded(.headline, weight: .bold))
+                .foregroundStyle(Theme.ink)
+                .padding(16)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(earned) { achievement in
+                Divider().overlay(Theme.cardBorder)
+                NewAchievementRow(achievement: achievement)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
+        }
+        .card()
     }
 
     /// "Questions to practise": every one-try question that was answered wrongly.

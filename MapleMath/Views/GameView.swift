@@ -6,12 +6,13 @@ struct GameView: View {
 
     @Environment(AppSettings.self) private var settings
     @Environment(LeaderboardStore.self) private var leaderboards
+    @Environment(AchievementStore.self) private var achievements
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var session: GameSession?
     @State private var listener = SpeechAnswerListener()
-    @State private var result: (entry: LeaderboardEntry, rank: Int, missed: [MissedQuestion])?
+    @State private var result: (entry: LeaderboardEntry, rank: Int, missed: [MissedQuestion], earned: [Achievement])?
     @State private var shake = 0
     @State private var penaltyFlash = 0
     @State private var confirmingQuit = false
@@ -28,6 +29,9 @@ struct GameView: View {
         }
         .onAppear { if session == nil { startNewGame() } }
         .onDisappear {
+            if let session, session.mode == .practice {
+                achievements.recordPractice(session.facts(), player: settings.displayName)
+            }
             session?.stop()
             listener.stop()
         }
@@ -61,7 +65,7 @@ struct GameView: View {
             playingView(session)
         case .finished:
             if let result {
-                ResultsView(entry: result.entry, rank: result.rank, missed: result.missed, onPlayAgain: startNewGame, onDone: { dismiss() })
+                ResultsView(entry: result.entry, rank: result.rank, missed: result.missed, earned: result.earned, onPlayAgain: startNewGame, onDone: { dismiss() })
             }
         }
     }
@@ -292,7 +296,7 @@ struct GameView: View {
     /// Answers from the voice listener.
     private func handleAnswer(_ value: Int) {
         guard let session else { return }
-        let outcome = session.submit(value)
+        let outcome = session.submit(value, byVoice: true)
         guard outcome != .ignored else { return }
         let result = VoiceResult(value: value, correct: outcome == .correct)
         voiceResult = result
@@ -369,11 +373,15 @@ struct GameView: View {
         guard result == nil, let entry = s.makeEntry(playerName: settings.displayName) else { return }
         listener.pause()
         let rank = leaderboards.record(entry)
-        result = (entry, rank, s.missed)
-        let message = switch entry.runKind {
+        let earned = achievements.record(s.facts(), player: entry.playerName, date: entry.date).bestPerTrack
+        result = (entry, rank, s.missed, earned)
+        var message = switch entry.runKind {
         case .timed: "Finished in \(String(format: "%.2f", entry.totalTime)) seconds"
         case .quiz: "You got \(entry.score ?? 0) out of \(config.questionCount)"
         case .madMinute: "Time's up! You got \(entry.score ?? 0) right"
+        }
+        if !earned.isEmpty {
+            message += ". New \(earned.count == 1 ? "achievement" : "achievements"): \(earned.map(\.name).joined(separator: ", "))"
         }
         AccessibilityNotification.Announcement(message).post()
     }

@@ -345,3 +345,141 @@ final class PlayerTests: XCTestCase {
         XCTAssertEqual(AppSettings(defaults: defaults).players, ["Dad"])
     }
 }
+
+@MainActor
+final class AchievementTests: XCTestCase {
+    private var url: URL!
+    override func setUp() { url = FileManager.default.temporaryDirectory.appendingPathComponent("ach-\(UUID().uuidString).json") }
+    override func tearDown() { try? FileManager.default.removeItem(at: url) }
+
+    /// Tiers of `track` that this one game earns a brand new player.
+    private func tiers(_ track: AchievementTrack, _ game: GameFacts) -> [Tier] {
+        var stats = PlayerStats()
+        stats.add(game, date: Date())
+        return Tier.allCases.filter { track.isEarned($0, by: game, stats: stats) }
+    }
+
+    private func timed(_ seconds: Double, questions: Int = 20, misses: Int = 1) -> GameFacts {
+        var c = GameConfig()
+        c.questionCount = questions
+        return GameFacts(kind: .timed, config: c, correct: questions, misses: misses, totalTime: seconds)
+    }
+
+    private func entry(day: Double, _ kind: RunKind, _ player: String = "Sam") -> LeaderboardEntry {
+        LeaderboardEntry(date: Date(timeIntervalSince1970: day * 86400 + 43200), playerName: player, totalTime: 90, rawTime: 90, misses: 2,
+                         penaltySeconds: 2, config: GameConfig(), kind: kind, score: kind == .timed ? nil : 5)
+    }
+
+    func testAtLeastFiftyWithUniqueIDsAndHarderTiers() {
+        XCTAssertGreaterThanOrEqual(Achievement.all.count, 50)
+        XCTAssertEqual(Set(Achievement.all.map(\.id)).count, Achievement.all.count)
+        for track in AchievementTrack.allCases {
+            let targets = Tier.allCases.map(track.target)
+            let isSpeed = [.quickTen, .speed, .longHaul].contains(track)
+            XCTAssertEqual(targets, isSpeed ? targets.sorted(by: >) : targets.sorted(), track.rawValue)
+            XCTAssertEqual(Set(targets).count, 4, track.rawValue)
+        }
+    }
+
+    func testSpeedLimitsAreStrictAndNeedEnoughQuestions() {
+        XCTAssertEqual(tiers(.speed, timed(60)), [])
+        XCTAssertEqual(tiers(.speed, timed(59.9)), [.bronze])
+        XCTAssertEqual(tiers(.speed, timed(29)), [.bronze, .silver, .gold])
+        XCTAssertEqual(tiers(.speed, timed(10, questions: 10)), [])
+        XCTAssertEqual(tiers(.quickTen, timed(9.5, questions: 10)), Tier.allCases)
+    }
+
+    func testPerfectRules() {
+        var quiz = GameFacts(kind: .quiz, config: GameConfig(), correct: 20, misses: 0)
+        XCTAssertEqual(tiers(.perfectQuiz, quiz), [.bronze, .silver])
+        quiz.correct = 19; quiz.misses = 1
+        XCTAssertEqual(tiers(.perfectQuiz, quiz), [])
+        XCTAssertEqual(tiers(.cleanTimed, timed(90, questions: 50, misses: 0)), Tier.allCases)
+        // Doing nothing for a minute isn't a spotless minute, or a game played.
+        let idle = GameFacts(kind: .madMinute, config: GameConfig(), correct: 0, misses: 0)
+        XCTAssertEqual(tiers(.cleanMinute, idle), [])
+        let store = AchievementStore(fileURL: url)
+        store.record(idle, player: "Sam")
+        XCTAssertEqual(store.stats(for: "Sam").finishedGames, 0)
+    }
+
+    func testTableMasterCountsDifferentTables() {
+        let store = AchievementStore(fileURL: url)
+        func play(_ table: Int, misses: Int = 0) -> [Achievement] {
+            let c = Preset.table(table).applied(to: GameConfig())
+            return store.record(GameFacts(kind: .quiz, config: c, correct: 20 - misses, misses: misses), player: "Sam").filter { $0.track == .tables }
+        }
+        XCTAssertEqual(play(9).map(\.tier), [.bronze])
+        XCTAssertEqual(play(9), [])
+        XCTAssertEqual(play(8), [])
+        XCTAssertEqual(play(7, misses: 1), [])
+        XCTAssertEqual(play(6), [])
+        XCTAssertEqual(play(5).map(\.tier), [.silver])
+    }
+
+    func testCustomSetupIgnoresPresetsAndIrrelevantSettings() {
+        func isCustom(_ kind: RunKind?, _ change: (inout GameConfig) -> Void) -> Bool {
+            var c = GameConfig()
+            change(&c)
+            return GameFacts(kind: kind, config: c, correct: 10, misses: 0).isCustomSetup
+        }
+        XCTAssertFalse(isCustom(.timed) { _ in })
+        XCTAssertFalse(isCustom(.quiz) { $0 = Preset.table(9).applied(to: $0) })
+        XCTAssertFalse(isCustom(.timed) { $0.subtractRange.upper = 50 })   // adding only
+        XCTAssertFalse(isCustom(.madMinute) { $0.questionCount = 50 })     // no fixed count
+        XCTAssertTrue(isCustom(.quiz) { $0.questionCount = 50 })
+        XCTAssertTrue(isCustom(nil) { $0.addRange.upper = 25 })
+        XCTAssertTrue(isCustom(.timed) { $0.operations = [.multiply]; $0.tables = [6, 7, 8] })
+    }
+
+    func testVoiceCountsOnlySpokenRightAnswers() {
+        let s = GameSession(mode: .practice, config: GameConfig(), autoCheck: false)
+        s.submit(s.question.answer + 1, byVoice: true)
+        XCTAssertEqual(tiers(.voice, s.facts()), [])
+        for _ in 0..<10 { s.submit(s.question.answer, byVoice: true) }
+        XCTAssertEqual(tiers(.voice, s.facts()), [.bronze])
+        XCTAssertEqual(tiers(.handsFree, s.facts()), [.bronze])
+        s.submit(s.question.answer)   // typed
+        XCTAssertEqual(tiers(.handsFree, s.facts()), [])
+        XCTAssertNil(s.facts().kind)   // practice never counts as a finished game
+    }
+
+    func testTotalsBuildUpPerPlayerAndPersist() {
+        let store = AchievementStore(fileURL: url)
+        for _ in 0..<4 { store.record(timed(90), player: "Sam") }
+        XCTAssertEqual(store.record(timed(90), player: "Sam").map(\.id), ["questions.bronze", "games.bronze"])
+        XCTAssertEqual(store.record(timed(90), player: "Sam"), [])
+        store.record(timed(90), player: "Dad")
+        let reloaded = AchievementStore(fileURL: url)
+        XCTAssertEqual(reloaded.stats(for: "Sam").correct, 120)
+        XCTAssertEqual(reloaded.earnedCount(by: "Sam", tier: .bronze), 2)
+        XCTAssertEqual(reloaded.earnedCount(by: "Dad"), 0)
+    }
+
+    func testPastRunsAreCreditedOnceWithTheirOwnDates() {
+        let runs = [entry(day: 3, .madMinute), entry(day: 1, .timed), entry(day: 2, .quiz), entry(day: 1, .quiz, "Dad")]
+        AchievementStore(fileURL: url).creditPastRuns(runs)
+        let store = AchievementStore(fileURL: url)
+        store.creditPastRuns(runs)
+        XCTAssertEqual(store.stats(for: "Sam").finishedGames, 3)
+        XCTAssertEqual(store.stats(for: "Sam").days, 3)
+        XCTAssertEqual(store.earnedDate(Achievement(track: .allRounder, tier: .bronze), by: "Sam"), runs[0].date)
+        XCTAssertNil(store.earnedDate(Achievement(track: .allRounder, tier: .bronze), by: "Dad"))
+        XCTAssertTrue(store.unseen.isEmpty)
+    }
+
+    func testOnlyTheBestNewTierIsShown() {
+        let new = AchievementStore(fileURL: url).record(timed(25), player: "Sam")
+        XCTAssertEqual(new.filter { $0.track == .speed }.count, 3)
+        XCTAssertEqual(new.bestPerTrack.filter { $0.track == .speed }.map(\.tier), [.gold])
+    }
+
+    func testUnknownAwardsAndMissingTotalsSurvive() throws {
+        let json = #"{"players":{"Sam":{"stats":{"correct":7},"awards":{"future.gold":"2026-12-04T10:00:00Z"}}},"pastRunsCredited":true}"#
+        try Data(json.utf8).write(to: url)
+        let store = AchievementStore(fileURL: url)
+        store.record(timed(90), player: "Sam")
+        XCTAssertEqual(store.stats(for: "Sam").correct, 27)
+        XCTAssertTrue(try String(contentsOf: url, encoding: .utf8).contains("future.gold"))
+    }
+}

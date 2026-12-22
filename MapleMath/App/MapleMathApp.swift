@@ -4,6 +4,7 @@ import SwiftUI
 struct MapleMathApp: App {
     @State private var settings = AppSettings()
     @State private var leaderboards = LeaderboardStore()
+    @State private var achievements = AchievementStore()
 
     init() {
         Ads.start()
@@ -14,6 +15,8 @@ struct MapleMathApp: App {
             HomeView()
                 .environment(settings)
                 .environment(leaderboards)
+                .environment(achievements)
+                .task { achievements.creditPastRuns(leaderboards.entries) }
                 .tint(Theme.maple)
         }
     }
