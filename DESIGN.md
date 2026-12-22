@@ -103,11 +103,12 @@ All colours are defined in `Theme.swift` as light/dark pairs.
 | Maple | #B3261E | #FF7A66 | App tint, Practice, selection, wrong-answer feedback |
 | Syrup | #8A4B08 | #F2B04C | Timed mode, clock, results time |
 | Correct | #1E7A46 | #5FD38D | Streaks, "no misses" |
+| Bronze / Silver / Gold / Platinum | #D08B52 / #C3C8D0 / #F0BE32 / #8FD6DE | same | Achievement medals only, with ink (#2B1D14) glyphs |
 
 In dark mode, text *on* maple or syrup fills switches to dark paper (#1B1714) rather than white.
 
 ### Contrast (measured, WCAG 2.1)
-Ink/paper 15.1 (light) and 15.5 (dark); ink-soft/paper 6.4 and 8.6; maple/paper 6.1 and 7.0; white/maple 6.5; white/syrup 6.8; dark-on-syrup 9.4; correct/paper 5.0 and 9.5; maple glyph on its 12% wash 5.4 (light) and 5.1 (dark). Every text pair passes AA. The grey "?" placeholder in an empty answer box is decorative, so VoiceOver reads "empty" instead.
+Ink/paper 15.1 (light) and 15.5 (dark); ink-soft/paper 6.4 and 8.6; maple/paper 6.1 and 7.0; white/maple 6.5; white/syrup 6.8; dark-on-syrup 9.4; correct/paper 5.0 and 9.5; maple glyph on its 12% wash 5.4 (light) and 5.1 (dark). Medal glyphs: bronze 5.8, silver 9.7, gold 9.4, platinum 10.0. Every text pair passes AA. The grey "?" placeholder in an empty answer box is decorative, so VoiceOver reads "empty" instead.
 
 ### Named Rules
 **Mode colour is meaning.** Maple appears on Practice surfaces and selection; syrup only where time is involved. Don't use syrup for anything that isn't the clock or a timed result.
@@ -129,6 +130,8 @@ SF Pro Rounded via `.system(_, design: .rounded)` with text styles, so Dynamic T
 - **Mode cards**: solid maple (Practice) and syrup (Timed) cards. Timed shows the best time and who set it.
 - **Player chip**: "Playing as Sam ▾" capsule menu on the home screen; "Add a player…" opens an alert.
 - **Score rows**: rank disc (maple for #1), name, date and time, total time, misses; the current run is highlighted with a syrup wash.
+
+- **Medal**: 44 pt disc in the tier colour with the track's symbol; an empty outline when nothing is earned. Always beside the written tier name, so colour never carries the meaning alone. Sits above the text at accessibility sizes.
 
 ## Accessibility
 - Questions read as "9 times 7 equals"; the answer box reads "Your answer, 63" / "empty".

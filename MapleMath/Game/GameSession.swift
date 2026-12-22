@@ -63,6 +63,8 @@ final class GameSession {
 
     /// Questions answered correctly.
     private(set) var correctCount = 0
+    /// How many of those were spoken.
+    private(set) var voiceCorrectCount = 0
     /// Every wrong answer, across the whole game.
     private(set) var missCount = 0
     private(set) var missesThisQuestion = 0
@@ -213,9 +215,10 @@ final class GameSession {
 
     /// Checks an answer from any source (keypad, keyboard, voice).
     @discardableResult
-    func submit(_ value: Int) -> Outcome {
+    func submit(_ value: Int, byVoice: Bool = false) -> Outcome {
         guard acceptsInput else { return .ignored }
         if value == question.answer {
+            if byVoice { voiceCorrectCount += 1 }
             handleCorrect()
             return .correct
         }
@@ -315,6 +318,19 @@ final class GameSession {
     }
 
     // MARK: Results
+
+    /// What the achievement rules look at.
+    func facts() -> GameFacts {
+        GameFacts(
+            kind: mode.runKind,
+            config: config,
+            correct: correctCount,
+            misses: missCount,
+            totalTime: mode == .timed ? totalTime() : rawElapsed(),
+            bestStreak: bestStreak,
+            voiceCorrect: voiceCorrectCount
+        )
+    }
 
     func makeEntry(playerName: String, date: Date = Date()) -> LeaderboardEntry? {
         guard phase == .finished, let kind = mode.runKind else { return nil }

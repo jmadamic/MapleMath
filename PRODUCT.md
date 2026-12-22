@@ -25,10 +25,10 @@ Every setup is its own race. Any combination of operations, number ranges, chose
 - Players switch from the home screen ("Playing as …").
 
 ## Capabilities and Constraints
-- Local-first. Settings live in UserDefaults; leaderboards are one JSON file in Application Support. No accounts, sync or analytics.
+- Local-first. Settings live in UserDefaults; leaderboards and achievements are one JSON file each in Application Support. No accounts, sync or analytics.
 - Free with ads: one AdMob banner at the bottom of Home and Results, never in a game. Every request is child-directed, under age of consent, rated G; no ATT prompt, so nothing personalised. The app works fully offline (the banner just collapses).
 - Signed with Jordan's paid Apple Developer Program team (9J27AKG53J); headed for the App Store.
-- Must never silently lose leaderboard history; saved data must keep decoding as fields are added.
+- Must never silently lose leaderboard history or achievements; saved data must keep decoding as fields are added.
 
 ## Accessibility
 No specific needs were named; cover the standard set fully: VoiceOver labels for every question, answer and key; Dynamic Type; Reduce Motion (no shake or slide animations); WCAG AA contrast in light and dark; 44 pt minimum targets (keypad keys are 64 pt+ on iPhone, 84 pt+ on iPad); hardware keyboard input.

@@ -83,6 +83,20 @@ times tables,multiplication,addition,subtraction,arithmetic,mental,quiz,mad minu
 | Copyright | 2026 Jordan Adamich |
 | Version | 1.0 |
 
+## Next version (after 1.0): achievements
+
+Not in the 1.0 build that was submitted. When the version with achievements is prepared:
+
+**What's New**
+
+> Achievements! 72 to earn in bronze, silver, gold and platinum: perfect quizzes, times to beat, voice answers, your own custom games, and mastering every times table. Everyone who plays gets their own, and scores already on your leaderboards count.
+
+**Description:** add under BEAT YOUR BEST:
+
+> • 72 achievements in bronze, silver, gold and platinum, with progress towards the next one
+
+Also add achievements to the feature list in `docs/site/index.html`, retake the home screenshot (it now has a medal button) and consider one of the achievements screen.
+
 ## App Review Information
 
 | Field | Value |

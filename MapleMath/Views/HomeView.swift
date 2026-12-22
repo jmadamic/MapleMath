@@ -8,9 +8,11 @@ struct GameLaunch: Identifiable {
 struct HomeView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(LeaderboardStore.self) private var leaderboards
+    @Environment(AchievementStore.self) private var achievements
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var launch: GameLaunch?
     @State private var showingSetup = false
+    @State private var showingAchievements = false
     @State private var addingPlayer = false
     @State private var newPlayerName = ""
     @ScaledMetric(relativeTo: .largeTitle) private var logoSize: CGFloat = 44
@@ -20,6 +22,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     header
+                    if !achievements.unseen.isEmpty { newAchievements }
                     presetSection
                     setupSummary
                     modeButtons
@@ -33,6 +36,11 @@ struct HomeView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { AdBanner() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button { showingAchievements = true } label: {
+                        Label("Achievements", systemImage: "medal")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink {
                         LeaderboardsView()
                     } label: {
@@ -41,6 +49,8 @@ struct HomeView: View {
                 }
             }
             .navigationDestination(isPresented: $showingSetup) { SetupView() }
+            .navigationDestination(isPresented: $showingAchievements) { AchievementsView() }
+            .onChange(of: settings.playerName) { achievements.markSeen() }
             .fullScreenCover(item: $launch) { launch in
                 GameView(mode: launch.mode, config: settings.config)
             }
@@ -113,6 +123,34 @@ struct HomeView: View {
         } message: {
             Text("Their times will be labelled with this name.")
         }
+    }
+
+    /// Shown after practice, which has no results screen to announce them on.
+    private var newAchievements: some View {
+        let earned = achievements.unseen.bestPerTrack
+        return Button { showingAchievements = true } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "medal.fill")
+                    .font(.title2)
+                    .foregroundStyle(Theme.maple)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(earned.count == 1 ? "New achievement" : "\(earned.count) new achievements")
+                        .font(Theme.rounded(.headline, weight: .bold))
+                        .foregroundStyle(Theme.ink)
+                    Text(earned.map(\.name).joined(separator: ", "))
+                        .font(Theme.rounded(.subheadline))
+                        .foregroundStyle(Theme.inkSoft)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .card()
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows all achievements")
     }
 
     private var presetSection: some View {

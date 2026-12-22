@@ -4,7 +4,7 @@ for App Store screenshots. Dates are relative to now, spread over the last two w
 
     python3 scripts/screenshots/seed_demo.py <simulator-udid>
 
-The app must be installed on that simulator. Replaces its leaderboards and settings.
+The app must be installed on that simulator. Replaces its leaderboards, achievements and settings.
 """
 import json
 import subprocess
@@ -81,6 +81,8 @@ def main():
     subprocess.run(["mkdir", "-p", support], check=True)
     with open(f"{support}/leaderboards.json", "w") as f:
         json.dump(RUNS, f)
+    # Gone, so the app credits achievements from the demo runs on its next launch.
+    subprocess.run(["rm", "-f", f"{support}/achievements.json"], check=True)
 
     def defaults(*args):
         subprocess.run(["xcrun", "simctl", "spawn", udid, "defaults", "write", BUNDLE, *args], check=True)
