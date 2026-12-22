@@ -48,9 +48,12 @@ extension GameFacts {
     /// with no misses must have been one unbroken streak.
     init(entry: LeaderboardEntry) {
         let correct = entry.score ?? entry.config.questionCount
+        // 0.5 s was the default penalty when older runs were played, so it isn't a custom choice.
+        var config = entry.config
+        if config.penaltySeconds == 0.5 { config.penaltySeconds = GameConfig.defaultPenalty }
         self.init(
             kind: entry.runKind,
-            config: entry.config,
+            config: config,
             correct: correct,
             misses: entry.misses,
             totalTime: entry.totalTime,

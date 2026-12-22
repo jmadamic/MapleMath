@@ -468,6 +468,14 @@ final class AchievementTests: XCTestCase {
         XCTAssertTrue(store.unseen.isEmpty)
     }
 
+    func testPastRunsWithTheOldDefaultPenaltyArentCustom() {
+        var run = entry(day: 1, .timed)
+        run.config.penaltySeconds = 0.5
+        XCTAssertFalse(GameFacts(entry: run).isCustomSetup)
+        run.config.addRange.upper = 25
+        XCTAssertTrue(GameFacts(entry: run).isCustomSetup)
+    }
+
     func testOnlyTheBestNewTierIsShown() {
         let new = AchievementStore(fileURL: url).record(timed(25), player: "Sam")
         XCTAssertEqual(new.filter { $0.track == .speed }.count, 3)
