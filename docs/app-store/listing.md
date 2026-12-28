@@ -34,7 +34,7 @@ The app itself stores everything on the device, but the Google Mobile Ads SDK (A
 
 **Promotional text (170).** You can change this at any time without a new build.
 
-> Race the clock, take a quiz, or see how many you can get right in a mad minute. Dated leaderboards for every player and every setup.
+> Race the clock, take a quiz, or see how many you can get right in a mad minute. Leaderboards available for every player and every setup.
 
 **Description (4000)**
 
