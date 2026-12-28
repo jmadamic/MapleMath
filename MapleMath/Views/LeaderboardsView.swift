@@ -34,6 +34,7 @@ struct LeaderboardsView: View {
                     }
                 }
                 .scrollContentBackground(.hidden)
+                .readableListWidth()
             }
         }
         .background(Theme.paper.ignoresSafeArea())
@@ -113,6 +114,7 @@ struct LeaderboardDetailView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableListWidth()
         .background(Theme.paper.ignoresSafeArea())
         .navigationTitle("\(kind.name): \(config.title)")
         .toolbar {

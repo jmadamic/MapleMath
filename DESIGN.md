@@ -117,7 +117,7 @@ Ink/paper 15.1 (light) and 15.5 (dark); ink-soft/paper 6.4 and 8.6; maple/paper 
 SF Pro Rounded via `.system(_, design: .rounded)` with text styles, so Dynamic Type scales everything except the giant question and answer. Those use fixed sizes with `minimumScaleFactor` so long sums such as "100 + 100" still fit on one line.
 
 ## Layout
-- Content max width 720 pt on the home screen and 640 on results, centred on iPad.
+- Content max width 720 pt on the home screen and 640 on results, centred on iPad. Lists (Achievements, Leaderboards, Customise) use the same 720 pt column via `readableListWidth()`.
 - Game screen: question area on top with the keypad below (max 520 pt wide). When the window is wider than it is tall and over 700 pt (iPad landscape), the question sits left and the keypad right.
 - Mode cards always sit side by side so both are visible without scrolling on iPhone.
 

@@ -30,7 +30,7 @@ The app itself stores everything on the device, but the Google Mobile Ads SDK (A
 
 "Used for tracking" is **No**: the app never shows the App Tracking Transparency prompt, so the advertising identifier (IDFA) is never available, and every ad request is tagged as child-directed and non-personalised. The label then reads "Data Not Linked to You". Re-check Google's page before submitting in case its list has changed.
 
-## Version 1.0
+## Version 1.1
 
 **Promotional text (170).** You can change this at any time without a new build.
 
@@ -55,6 +55,7 @@ The app itself stores everything on the device, but the Google Mobile Ads SDK (A
 > • Every setup has its own leaderboard, so a 9× table run is only compared with other 9× table runs
 > • Every run is dated, so you can see yourself getting faster
 > • Several players can share one iPhone or iPad, each with their own name on the board
+> • 72 achievements in bronze, silver, gold and platinum, with progress towards the next one
 >
 > ANSWER YOUR WAY
 > • Big on-screen keypad
@@ -81,21 +82,15 @@ times tables,multiplication,addition,subtraction,arithmetic,mental,quiz,mad minu
 | Support URL | https://jmadamic.github.io/MapleMath/site/support.html |
 | Marketing URL | https://jmadamic.github.io/MapleMath/site/ *(optional)* |
 | Copyright | 2026 Jordan Adamich |
-| Version | 1.0 |
+| Version | 1.1 |
 
-## Next version (after 1.0): achievements
-
-Not in the 1.0 build that was submitted. When the version with achievements is prepared:
-
-**What's New**
+**What's New (1.1)**
 
 > Achievements! 72 to earn in bronze, silver, gold and platinum: perfect quizzes, times to beat, voice answers, your own custom games, and mastering every times table. Everyone who plays gets their own, and scores already on your leaderboards count.
+>
+> Lists are also easier to read on iPad.
 
-**Description:** add under BEAT YOUR BEST:
-
-> • 72 achievements in bronze, silver, gold and platinum, with progress towards the next one
-
-Also add achievements to the feature list in `docs/site/index.html`, retake the home screenshot (it now has a medal button) and consider one of the achievements screen.
+**Released versions:** 1.0 went live on 27 December 2026, without achievements.
 
 ## App Review Information
 
@@ -130,5 +125,6 @@ Upload them in filename order; the first three are what people see in search res
 4. `04-quiz-results`: quiz score 18/20 with the "To practise" list
 5. `05-leaderboards`: boards grouped into Timed, Quiz and Mad minute
 6. `06-customise`: operations, tables, penalty and players
+7. `07-achievements`: medal counts and progress towards the next tier
 
 To retake them: build the app for the simulator, install it, then run `python3 scripts/screenshots/seed_demo.py <udid>`. That writes demo players (Sam, Ava, Mum, Dad) and 15 runs dated relative to now. Set the status bar with `xcrun simctl status_bar <udid> override --time 9:41 …`, and capture with `xcrun simctl io <udid> screenshot <file>`. In DEBUG builds, typing "=" on a hardware keyboard answers the current question correctly. Launch with `xcrun simctl launch <udid> com.maplemath.app -hideAds YES` to leave the ad banner out, as in the current set.

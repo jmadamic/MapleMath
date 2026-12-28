@@ -69,7 +69,20 @@ struct CardBackground: ViewModifier {
     }
 }
 
+/// Keeps a list in a centred column on wide iPad screens, like Home, while the whole
+/// width still scrolls. Narrower screens keep the system margins.
+private struct ReadableListWidth: ViewModifier {
+    static let maxWidth: CGFloat = 720
+    func body(content: Content) -> some View {
+        GeometryReader { geo in
+            let spare = geo.size.width - Self.maxWidth
+            content.contentMargins(.horizontal, spare > 40 ? spare / 2 : nil, for: .scrollContent)
+        }
+    }
+}
+
 extension View {
+    func readableListWidth() -> some View { modifier(ReadableListWidth()) }
     func card(radius: CGFloat = 20) -> some View { modifier(CardBackground(radius: radius)) }
 }
 
