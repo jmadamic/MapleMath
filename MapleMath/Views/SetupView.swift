@@ -101,6 +101,7 @@ struct SetupView: View {
             PlayersSection()
         }
         .scrollContentBackground(.hidden)
+        .readableListWidth()
         .background(Theme.paper.ignoresSafeArea())
         .navigationTitle("Customise")
         .navigationBarTitleDisplayMode(.inline)

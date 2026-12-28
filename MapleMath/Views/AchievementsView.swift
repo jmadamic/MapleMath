@@ -51,6 +51,7 @@ struct AchievementsView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readableListWidth()
         .background(Theme.paper.ignoresSafeArea())
         .navigationTitle("Achievements")
         .onAppear { achievements.markSeen() }
@@ -199,6 +200,7 @@ private struct AchievementTrackView: View {
             .listRowBackground(Theme.card)
         }
         .scrollContentBackground(.hidden)
+        .readableListWidth()
         .background(Theme.paper.ignoresSafeArea())
         .navigationTitle(track.title)
     }
